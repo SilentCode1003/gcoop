@@ -65,7 +65,8 @@ function cleanFilters(query) {
             return false;
         }
 
-        const date = new Date(value + "T00:00:00");
+        // Use UTC so the check is not affected by the server time zone
+        const date = new Date(value + "T00:00:00Z");
 
         return (
             !Number.isNaN(date.getTime()) &&
@@ -341,6 +342,30 @@ router.get("/generate-report", async (req, res) => {
             });
         }
 
+        /* =====================================
+           MEMBER INFORMATION
+           (only when one member is selected)
+        ===================================== */
+
+        let memberInfo = null;
+
+        if (filters.member) {
+            const info = await Query(
+                `SELECT
+                    mm.mm_id AS memberId,
+                    mm.mm_employee_id AS employeeId,
+                    mm.mm_fullname AS memberName,
+                    COALESCE(ms.ms_current_balance, 0) AS balance
+                 FROM master_members mm
+                 LEFT JOIN member_savings ms
+                        ON ms.ms_member_id = mm.mm_id
+                 WHERE mm.mm_id = ?`,
+                [filters.member]
+            );
+
+            memberInfo = Array.isArray(info) && info.length ? info[0] : null;
+        }
+
         const filename =
             `5L_Savings_Ledger_Report_${new Date()
                 .toISOString()
@@ -562,6 +587,77 @@ router.get("/generate-report", async (req, res) => {
 
         let y = 120;
 
+        /* =====================================
+           MEMBER INFORMATION
+        ===================================== */
+
+        if (memberInfo) {
+            doc.fillColor(COLORS.text)
+                .font("Helvetica-Bold")
+                .fontSize(10)
+                .text("MEMBER INFORMATION", 36, y);
+
+            y += 20;
+
+            const infoHeight = 44;
+            const infoWidth = pageWidth - 72;
+
+            doc.roundedRect(36, y, infoWidth, infoHeight, 6)
+                .fill("#F3F4F3");
+
+            doc.rect(36, y, 5, infoHeight)
+                .fill(COLORS.red);
+
+            const infoFields = [
+                {
+                    label: "MEMBER NAME",
+                    value: memberInfo.memberName || "-",
+                    width: infoWidth * 0.34,
+                    color: COLORS.text
+                },
+                {
+                    label: "EMPLOYEE ID",
+                    value: String(memberInfo.employeeId || "-"),
+                    width: infoWidth * 0.2,
+                    color: COLORS.text
+                },
+                {
+                    label: "MEMBER ID",
+                    value: "#" + memberInfo.memberId,
+                    width: infoWidth * 0.2,
+                    color: COLORS.text
+                },
+                {
+                    label: "CURRENT BALANCE",
+                    value: formatMoney(memberInfo.balance),
+                    width: infoWidth * 0.26,
+                    color: COLORS.green
+                }
+            ];
+
+            let infoX = 36 + 13;
+
+            infoFields.forEach(field => {
+                doc.fillColor(COLORS.muted)
+                    .font("Helvetica-Bold")
+                    .fontSize(7)
+                    .text(field.label, infoX, y + 9);
+
+                doc.fillColor(field.color)
+                    .font("Helvetica-Bold")
+                    .fontSize(11)
+                    .text(field.value, infoX, y + 22, {
+                        width: field.width - 14,
+                        ellipsis: true,
+                        lineBreak: false
+                    });
+
+                infoX += field.width;
+            });
+
+            y += infoHeight + 15;
+        }
+
         /* SUMMARY TITLE */
 
         doc.fillColor(COLORS.text)
@@ -633,42 +729,32 @@ router.get("/generate-report", async (req, res) => {
         y += 59;
 
         /* =====================================
-           FILTER SUMMARY
+           DATE RANGE
         ===================================== */
 
-        const filterParts = [];
-
-        if (filters.q) {
-            filterParts.push("Search: " + filters.q);
+        function formatRangeDate(value) {
+            return new Date(value + "T00:00:00Z").toLocaleDateString("en-PH", {
+                timeZone: "UTC",
+                year: "numeric",
+                month: "long",
+                day: "numeric"
+            });
         }
 
-        if (filters.member) {
-            const selected = rows.find(
-                row => Number(row.memberId) === filters.member
-            );
+        let dateRangeText = "All dates";
 
-            filterParts.push(
-                "Member: " + (selected?.memberName || filters.member)
-            );
+        if (filters.from && filters.to) {
+            dateRangeText =
+                filters.from === filters.to
+                    ? formatRangeDate(filters.from)
+                    : formatRangeDate(filters.from) +
+                      "  to  " +
+                      formatRangeDate(filters.to);
+        } else if (filters.from) {
+            dateRangeText = "From " + formatRangeDate(filters.from);
+        } else if (filters.to) {
+            dateRangeText = "Up to " + formatRangeDate(filters.to);
         }
-
-        if (filters.type) {
-            filterParts.push(
-                "Type: " + filters.type.replace(/_/g, " ")
-            );
-        }
-
-        if (filters.from) {
-            filterParts.push("From: " + filters.from);
-        }
-
-        if (filters.to) {
-            filterParts.push("To: " + filters.to);
-        }
-
-        const filterText = filterParts.length
-            ? filterParts.join(" | ")
-            : "All transactions";
 
         doc.roundedRect(
             36,
@@ -681,12 +767,12 @@ router.get("/generate-report", async (req, res) => {
         doc.fillColor(COLORS.red)
             .font("Helvetica-Bold")
             .fontSize(7)
-            .text("APPLIED FILTERS", 47, y + 10);
+            .text("DATE RANGE", 47, y + 10);
 
         doc.fillColor(COLORS.text)
             .font("Helvetica")
             .fontSize(8)
-            .text(filterText, 130, y + 10, {
+            .text(dateRangeText, 130, y + 10, {
                 width: pageWidth - 180,
                 ellipsis: true
             });

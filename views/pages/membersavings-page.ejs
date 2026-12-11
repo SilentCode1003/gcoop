@@ -2,6 +2,60 @@
      MEMBER SAVINGS PAGE
 ========================================================== -->
 
+<style>
+  /* toolbar beside the search box */
+  .member-savings-table .ms-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .member-savings-table .btn-ms-tool {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.42rem 0.85rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 8px;
+    white-space: nowrap;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .member-savings-table .btn-ms-tool i {
+    margin-right: 6px;
+  }
+
+  .member-savings-table .btn-ms-tool:hover,
+  .member-savings-table .btn-ms-tool:focus {
+    color: #a71920;
+    background: #fff;
+    outline: none;
+  }
+
+  .member-savings-table .btn-ms-tool:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 767px) {
+    .member-savings-table .ms-toolbar {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .member-savings-table #msSearch {
+      flex: 1 1 100%;
+      max-width: 100% !important;
+    }
+  }
+</style>
+
 <div class="container-fluid">
   <!-- ======================================================
          MEMBER SAVINGS TABLE
@@ -17,14 +71,43 @@
         Member Savings
       </h5>
 
-      <input
-        type="search"
-        id="msSearch"
-        class="form-control"
-        style="max-width: 280px"
-        placeholder="Search member..."
-        autocomplete="off"
-      />
+      <div class="ms-toolbar">
+        <button
+          type="button"
+          id="btnTemplate"
+          class="btn btn-ms-tool"
+          title="Download the Excel template with all members"
+        >
+          <i class="fas fa-file-excel"></i>
+          Template
+        </button>
+
+        <button
+          type="button"
+          id="btnBulkUpload"
+          class="btn btn-ms-tool"
+          title="Upload a filled-in Excel template"
+        >
+          <i class="fas fa-file-upload"></i>
+          Bulk Upload
+        </button>
+
+        <input
+          type="file"
+          id="bulkFile"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          hidden
+        />
+
+        <input
+          type="search"
+          id="msSearch"
+          class="form-control"
+          style="max-width: 280px"
+          placeholder="Search member..."
+          autocomplete="off"
+        />
+      </div>
     </div>
 
     <!-- CARD BODY -->
@@ -39,7 +122,7 @@
               <th class="text-right">Current Balance</th>
               <th class="text-center">Transactions</th>
               <th>Last Updated</th>
-              <th class="text-center" width="120">Action</th>
+              <th class="text-center" width="150">Action</th>
             </tr>
           </thead>
 

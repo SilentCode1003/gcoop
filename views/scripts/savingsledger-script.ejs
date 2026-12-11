@@ -74,6 +74,13 @@
       });
     }
 
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
     function getFilters() {
       return {
         q: $("#fSearch").val().trim(),
@@ -399,78 +406,150 @@
       });
     });
 
-    /* GENERATE PDF WITH CONFIRMATION */
+    /* GENERATE PDF WITH DATE RANGE PICKER */
 
     $("#btnReport").on("click", async function () {
-      if (!validDateRange()) return;
-
-      if (transactions.length === 0) {
-        Toast.fire({
-          icon: "warning",
-          title: "There are no transactions to include in the report.",
-        });
-        return;
-      }
-
       const filters = getFilters();
 
-      const filterDescriptions = [];
+      /* Summary of the other filters that will still apply */
+      const otherFilters = [];
 
-      if (filters.q) filterDescriptions.push("Search: " + filters.q);
-      if (filters.member) filterDescriptions.push("Selected member");
-      if (filters.type)
-        filterDescriptions.push("Type: " + typeLabel(filters.type));
-      if (filters.from) filterDescriptions.push("From: " + filters.from);
-      if (filters.to) filterDescriptions.push("To: " + filters.to);
+      if (filters.q) otherFilters.push("Search: " + filters.q);
+      if (filters.member) {
+        otherFilters.push("Member: " + $("#fMember option:selected").text());
+      }
+      if (filters.type) {
+        otherFilters.push("Type: " + typeLabel(filters.type));
+      }
 
-      const filterSummary = filterDescriptions.length
-        ? filterDescriptions.join(" • ")
-        : "All transactions";
+      const otherSummary = otherFilters.length
+        ? otherFilters.join(" • ")
+        : "None (all members and types)";
 
-      const confirmation = await Swal.fire({
-        icon: "warning",
-        title: "Generate Savings Ledger Report?",
+      const picked = await Swal.fire({
+        icon: "question",
+        title: "Generate Savings Ledger Report",
         html: `
-                <div style="text-align:left; font-size:13px; line-height:1.8;">
-                    <p>
-                        You are about to generate a PDF report
-                        containing <strong>${transactions.length}</strong>
-                        transaction(s).
-                    </p>
+          <div style="text-align:left; font-size:13px; line-height:1.6;">
+            <p style="margin-bottom:10px;">
+              Choose the date range to include in the PDF report.
+            </p>
 
-                    <div style="
-                        padding:12px;
-                        border-radius:9px;
-                        background:rgba(167,25,32,.08);
-                        border-left:4px solid #a71920;
-                        margin-top:12px;
-                    ">
-                        <strong style="color:#a71920;">
-                            Applied filters
-                        </strong>
-                        <div style="margin-top:5px;">
-                            ${escapeHTML(filterSummary)}
-                        </div>
-                    </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="today">Today</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="week">Last 7 days</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="month">This month</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="lastmonth">Last month</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="year">This year</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="all">All dates</button>
+            </div>
 
-                    <p style="margin-top:12px; color:#888;">
-                        Please verify the selected filters before
-                        generating the official report.
-                    </p>
-                </div>
-            `,
+            <div style="display:flex; gap:10px;">
+              <div style="flex:1;">
+                <label for="reportFrom" style="font-weight:600; margin-bottom:4px;">Start Date</label>
+                <input type="date" id="reportFrom" class="form-control" value="${escapeHTML(filters.from)}">
+              </div>
+              <div style="flex:1;">
+                <label for="reportTo" style="font-weight:600; margin-bottom:4px;">End Date</label>
+                <input type="date" id="reportTo" class="form-control" value="${escapeHTML(filters.to)}">
+              </div>
+            </div>
+
+            <small class="text-muted d-block mt-1">
+              Leave both blank to include all dates.
+            </small>
+
+            <div style="
+              padding:10px 12px;
+              border-radius:9px;
+              background:rgba(167,25,32,.08);
+              border-left:4px solid #a71920;
+              margin-top:14px;
+            ">
+              <strong style="color:#a71920;">Other filters applied</strong>
+              <div style="margin-top:4px;">${escapeHTML(otherSummary)}</div>
+            </div>
+          </div>
+        `,
         showCancelButton: true,
         confirmButtonText: '<i class="fas fa-file-pdf mr-1"></i> Generate PDF',
         cancelButtonText: "Cancel",
         reverseButtons: true,
-        focusCancel: true,
         confirmButtonColor: "#a71920",
         cancelButtonColor: "#555",
+        didOpen: function () {
+          const popup = Swal.getPopup();
+          const fromInput = popup.querySelector("#reportFrom");
+          const toInput = popup.querySelector("#reportTo");
+
+          popup.querySelectorAll(".range-preset").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const now = new Date();
+              let from = "";
+              let to = "";
+
+              switch (btn.dataset.range) {
+                case "today":
+                  from = to = toISODate(now);
+                  break;
+                case "week": {
+                  const start = new Date(now);
+                  start.setDate(now.getDate() - 6);
+                  from = toISODate(start);
+                  to = toISODate(now);
+                  break;
+                }
+                case "month":
+                  from = toISODate(
+                    new Date(now.getFullYear(), now.getMonth(), 1),
+                  );
+                  to = toISODate(now);
+                  break;
+                case "lastmonth":
+                  from = toISODate(
+                    new Date(now.getFullYear(), now.getMonth() - 1, 1),
+                  );
+                  to = toISODate(
+                    new Date(now.getFullYear(), now.getMonth(), 0),
+                  );
+                  break;
+                case "year":
+                  from = toISODate(new Date(now.getFullYear(), 0, 1));
+                  to = toISODate(now);
+                  break;
+                case "all":
+                  from = "";
+                  to = "";
+                  break;
+              }
+
+              fromInput.value = from;
+              toInput.value = to;
+            });
+          });
+        },
+        preConfirm: function () {
+          const popup = Swal.getPopup();
+          const from = popup.querySelector("#reportFrom").value;
+          const to = popup.querySelector("#reportTo").value;
+
+          if (from && to && from > to) {
+            Swal.showValidationMessage("Start date cannot be after end date.");
+            return false;
+          }
+
+          return { from, to };
+        },
       });
 
-      if (!confirmation.isConfirmed) {
-        return;
-      }
+      if (!picked.isConfirmed) return;
+
+      /* Use the chosen range instead of the page's date filters */
+      const reportFilters = {
+        ...filters,
+        from: picked.value.from,
+        to: picked.value.to,
+      };
 
       const $button = $(this);
       const originalHTML = $button.html();
@@ -480,7 +559,7 @@
         .html('<i class="fas fa-spinner fa-spin"></i>');
 
       try {
-        const query = $.param(filters);
+        const query = $.param(reportFilters);
 
         const response = await fetch(`${API}/generate-report?${query}`, {
           method: "GET",

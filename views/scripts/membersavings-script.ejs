@@ -9,6 +9,8 @@
       PENALTY: -1,
     };
 
+    const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+
     let savings = [];
     let byMember = {};
     let searchTimer = null;
@@ -45,6 +47,13 @@
 
     const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
     function formatAmount(value) {
       return Number(value || 0).toLocaleString("en-PH", {
         minimumFractionDigits: 2,
@@ -78,6 +87,30 @@
           minute: "2-digit",
         })
       );
+    }
+
+    // Saves a Blob as a downloaded file
+    function saveBlob(blob, filename) {
+      const downloadURL = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = downloadURL;
+      link.download = filename;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(function () {
+        URL.revokeObjectURL(downloadURL);
+      }, 1500);
+    }
+
+    function filenameFrom(response, fallback) {
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="?([^"]+)"?/i);
+
+      return match ? match[1] : fallback;
     }
 
     function showTableMessage(message, className = "") {
@@ -132,7 +165,7 @@
             <td class="text-right font-weight-bold">₱${formatAmount(item.balance)}</td>
             <td class="text-center">${esc(item.transactionCount)}</td>
             <td>${esc(formatDate(item.updatedAt))}</td>
-            <td class="text-center">
+            <td class="text-center text-nowrap">
               <button
                 type="button"
                 class="btn btn-add btn-sm btn-icon btn-transact"
@@ -151,6 +184,16 @@
                 aria-label="Transaction history"
               >
                 <i class="fas fa-history"></i>
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-icon btn-download ml-1"
+                data-id="${esc(item.memberId)}"
+                title="Download statement (PDF)"
+                aria-label="Download statement"
+              >
+                <i class="fas fa-file-download"></i>
               </button>
             </td>
           </tr>
@@ -373,6 +416,413 @@
     }
 
     // ==========================
+    // DOWNLOAD STATEMENT (PDF)
+    // ==========================
+
+    async function downloadStatement(memberId, $button) {
+      const member = byMember[String(memberId)];
+
+      if (!member) return;
+
+      if (!member.transactionCount) {
+        Toast.fire({
+          icon: "warning",
+          title: `${member.memberName || "This member"} has no transactions yet.`,
+        });
+        return;
+      }
+
+      const picked = await Swal.fire({
+        icon: "question",
+        title: "Download Savings Statement",
+        html: `
+          <div style="text-align:left; font-size:13px; line-height:1.6;">
+            <div style="
+              padding:10px 12px;
+              border-radius:9px;
+              background:rgba(167,25,32,.08);
+              border-left:4px solid #a71920;
+              margin-bottom:12px;
+            ">
+              <strong style="color:#a71920;">Member</strong>
+              <div style="margin-top:2px;">
+                ${esc(member.memberName || "Member")} (#${esc(member.memberId)})
+              </div>
+            </div>
+
+            <p style="margin-bottom:10px;">
+              Choose the date range to include in the PDF.
+            </p>
+
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="today">Today</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="week">Last 7 days</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="month">This month</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="lastmonth">Last month</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="year">This year</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="all">All dates</button>
+            </div>
+
+            <div style="display:flex; gap:10px;">
+              <div style="flex:1;">
+                <label for="dlFrom" style="font-weight:600; margin-bottom:4px;">Start Date</label>
+                <input type="date" id="dlFrom" class="form-control">
+              </div>
+              <div style="flex:1;">
+                <label for="dlTo" style="font-weight:600; margin-bottom:4px;">End Date</label>
+                <input type="date" id="dlTo" class="form-control">
+              </div>
+            </div>
+
+            <small class="text-muted d-block mt-1">
+              Leave both blank to include all dates.
+            </small>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: '<i class="fas fa-file-pdf mr-1"></i> Download PDF',
+        cancelButtonText: "Cancel",
+        reverseButtons: true,
+        confirmButtonColor: "#a71920",
+        cancelButtonColor: "#555",
+        didOpen: function () {
+          const popup = Swal.getPopup();
+          const fromInput = popup.querySelector("#dlFrom");
+          const toInput = popup.querySelector("#dlTo");
+
+          popup.querySelectorAll(".range-preset").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const now = new Date();
+              let from = "";
+              let to = "";
+
+              switch (btn.dataset.range) {
+                case "today":
+                  from = to = toISODate(now);
+                  break;
+                case "week": {
+                  const start = new Date(now);
+                  start.setDate(now.getDate() - 6);
+                  from = toISODate(start);
+                  to = toISODate(now);
+                  break;
+                }
+                case "month":
+                  from = toISODate(
+                    new Date(now.getFullYear(), now.getMonth(), 1),
+                  );
+                  to = toISODate(now);
+                  break;
+                case "lastmonth":
+                  from = toISODate(
+                    new Date(now.getFullYear(), now.getMonth() - 1, 1),
+                  );
+                  to = toISODate(
+                    new Date(now.getFullYear(), now.getMonth(), 0),
+                  );
+                  break;
+                case "year":
+                  from = toISODate(new Date(now.getFullYear(), 0, 1));
+                  to = toISODate(now);
+                  break;
+                case "all":
+                  break;
+              }
+
+              fromInput.value = from;
+              toInput.value = to;
+            });
+          });
+        },
+        preConfirm: function () {
+          const popup = Swal.getPopup();
+          const from = popup.querySelector("#dlFrom").value;
+          const to = popup.querySelector("#dlTo").value;
+
+          if (from && to && from > to) {
+            Swal.showValidationMessage("Start date cannot be after end date.");
+            return false;
+          }
+
+          return { from, to };
+        },
+      });
+
+      if (!picked.isConfirmed) return;
+
+      const originalHTML = $button.html();
+
+      $button
+        .prop("disabled", true)
+        .html('<i class="fas fa-spinner fa-spin"></i>');
+
+      try {
+        const query = $.param({
+          member: member.memberId,
+          from: picked.value.from,
+          to: picked.value.to,
+        });
+
+        const response = await fetch(
+          `/savings-ledger/generate-report?${query}`,
+          {
+            method: "GET",
+            credentials: "same-origin",
+          },
+        );
+
+        if (!response.ok) {
+          let message = "Unable to generate PDF report.";
+
+          try {
+            const body = await response.json();
+            message = body.message || message;
+          } catch (error) {
+            // Response did not contain JSON.
+          }
+
+          throw new Error(message);
+        }
+
+        const blob = await response.blob();
+
+        if (!blob.size || blob.type !== "application/pdf") {
+          throw new Error("The server did not return a valid PDF file.");
+        }
+
+        saveBlob(blob, filenameFrom(response, "5L_Savings_Statement.pdf"));
+
+        Toast.fire({
+          icon: "success",
+          title: "Statement downloaded.",
+        });
+      } catch (error) {
+        console.error("Download statement error:", error);
+
+        Swal.fire({
+          icon: "error",
+          title: "Download Failed",
+          text: error.message || "Please try again.",
+          confirmButtonColor: "#a71920",
+        });
+      } finally {
+        $button.prop("disabled", false).html(originalHTML);
+      }
+    }
+
+    // ==========================
+    // EXCEL TEMPLATE + BULK UPLOAD
+    // ==========================
+
+    async function downloadTemplate($button) {
+      const originalHTML = $button.html();
+
+      $button
+        .prop("disabled", true)
+        .html('<i class="fas fa-spinner fa-spin"></i> Preparing...');
+
+      try {
+        const response = await fetch("/member-savings/template", {
+          method: "GET",
+          credentials: "same-origin",
+        });
+
+        if (!response.ok) {
+          let message = "Unable to download the template.";
+
+          try {
+            const body = await response.json();
+            message = body.message || message;
+          } catch (error) {
+            // Response did not contain JSON.
+          }
+
+          throw new Error(message);
+        }
+
+        const blob = await response.blob();
+
+        if (!blob.size) {
+          throw new Error("The server returned an empty file.");
+        }
+
+        saveBlob(
+          blob,
+          filenameFrom(response, "5L_Bulk_Transactions_Template.xlsx"),
+        );
+
+        Toast.fire({
+          icon: "success",
+          title: "Template downloaded.",
+        });
+      } catch (error) {
+        console.error("Template download error:", error);
+
+        Swal.fire({
+          icon: "error",
+          title: "Download Failed",
+          text: error.message || "Please try again.",
+          confirmButtonColor: "#a71920",
+        });
+      } finally {
+        $button.prop("disabled", false).html(originalHTML);
+      }
+    }
+
+    function showBulkErrors(body) {
+      const errors = Array.isArray(body.errors) ? body.errors : [];
+
+      if (!errors.length) {
+        Swal.fire({
+          icon: "error",
+          title: "Bulk upload failed",
+          text: body.message || "Please try again.",
+          confirmButtonColor: "#a71920",
+        });
+        return;
+      }
+
+      const items = errors
+        .map(function (item) {
+          const who = item.employeeId
+            ? ` <span class="text-muted">(Employee ID ${esc(item.employeeId)})</span>`
+            : "";
+
+          return `<li style="margin-bottom:6px;"><strong>Row ${esc(item.row)}</strong>${who}: ${esc(item.message)}</li>`;
+        })
+        .join("");
+
+      const hidden = Number(body.totalErrors || 0) - errors.length;
+
+      Swal.fire({
+        icon: "error",
+        title: "Nothing was imported",
+        width: 680,
+        html: `
+          <div style="text-align:left; font-size:13px; line-height:1.5;">
+            <p>${esc(body.message || "Some rows have errors.")}</p>
+            <ul style="max-height:260px; overflow:auto; padding-left:18px; margin:0;">
+              ${items}
+            </ul>
+            ${hidden > 0 ? `<p class="text-muted mt-2 mb-0">…and ${hidden} more.</p>` : ""}
+          </div>
+        `,
+        confirmButtonColor: "#a71920",
+      });
+    }
+
+    async function bulkUpload(file) {
+      if (!/\.xlsx$/i.test(file.name)) {
+        Toast.fire({
+          icon: "warning",
+          title: "Please choose an Excel (.xlsx) file.",
+        });
+        return;
+      }
+
+      if (file.size > MAX_UPLOAD_BYTES) {
+        Toast.fire({
+          icon: "warning",
+          title: "The file is too large. The maximum size is 2 MB.",
+        });
+        return;
+      }
+
+      const confirmation = await Swal.fire({
+        icon: "question",
+        title: "Import transactions?",
+        html: `
+          <div style="text-align:left; font-size:13px; line-height:1.7;">
+            <p>
+              File: <strong>${esc(file.name)}</strong>
+            </p>
+            <div style="
+              padding:10px 12px;
+              border-radius:9px;
+              background:rgba(167,25,32,.08);
+              border-left:4px solid #a71920;
+            ">
+              Every row is checked first. If any row has an error,
+              <strong>nothing is imported</strong>. Valid files are recorded
+              right away and cannot be undone from this page.
+            </div>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: '<i class="fas fa-file-upload mr-1"></i> Import',
+        cancelButtonText: "Cancel",
+        reverseButtons: true,
+        focusCancel: true,
+        confirmButtonColor: "#a71920",
+        cancelButtonColor: "#555",
+      });
+
+      if (!confirmation.isConfirmed) return;
+
+      Swal.fire({
+        title: "Importing...",
+        text: "Checking and recording the transactions.",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch("/member-savings/bulk-upload", {
+          method: "POST",
+          body: formData,
+          credentials: "same-origin",
+        });
+
+        let body = {};
+
+        try {
+          body = await response.json();
+        } catch (error) {
+          // Response did not contain JSON.
+        }
+
+        if (!response.ok || !body.success) {
+          showBulkErrors(
+            body.message
+              ? body
+              : { message: "Unable to process the bulk upload." },
+          );
+          return;
+        }
+
+        await loadSavings();
+
+        const result = body.data || {};
+
+        Swal.fire({
+          icon: "success",
+          title: "Bulk upload completed",
+          html: `
+            <div style="font-size:14px; line-height:1.8;">
+              <strong>${esc(result.imported)}</strong> transaction(s) imported.<br>
+              Total credits: <strong style="color:#16834A;">₱${formatAmount(result.credits)}</strong><br>
+              Total debits: <strong style="color:#c9363e;">₱${formatAmount(result.debits)}</strong>
+            </div>
+          `,
+          confirmButtonColor: "#a71920",
+        });
+      } catch (error) {
+        console.error("Bulk upload error:", error);
+
+        Swal.fire({
+          icon: "error",
+          title: "Bulk upload failed",
+          text: error.message || "Please try again.",
+          confirmButtonColor: "#a71920",
+        });
+      }
+    }
+
+    // ==========================
     // EVENTS
     // ==========================
 
@@ -387,6 +837,29 @@
 
     $("#savingsTable").on("click", ".btn-history", function () {
       openHistory($(this).attr("data-id"));
+    });
+
+    $("#savingsTable").on("click", ".btn-download", function () {
+      downloadStatement($(this).attr("data-id"), $(this));
+    });
+
+    $("#btnTemplate").on("click", function () {
+      downloadTemplate($(this));
+    });
+
+    $("#btnBulkUpload").on("click", function () {
+      $("#bulkFile").val("").trigger("click");
+    });
+
+    $("#bulkFile").on("change", async function () {
+      const file = this.files && this.files[0];
+
+      if (!file) return;
+
+      await bulkUpload(file);
+
+      // Allow choosing the same file again
+      $(this).val("");
     });
 
     $("#historyFilter").on("change", renderHistory);
