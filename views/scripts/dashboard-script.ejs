@@ -1,41 +1,35 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
 <script>
 $(function () {
 
-    // Load dashboard on page load
-    loadDashboard();
+    loadDashboard().catch(function () {
+        $("#lastUpdated").text("Unable to load the latest figures.");
+    });
 
-    // Refresh Dashboard
+    // Redraw charts with the right colors when the theme is toggled
+    new MutationObserver(function () {
+        if (window.lastDashboardData) drawCharts(window.lastDashboardData);
+    }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+    // Refresh
     $("#btnRefresh").on("click", async function () {
 
         const $btn = $(this);
-        const isDark = $("body").hasClass("dark");
+        const $icon = $btn.find("i");
 
         $btn.prop("disabled", true);
-
-        Swal.fire({
-            title: "Refreshing...",
-            text: "Please wait...",
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            showConfirmButton: false,
-            background: isDark ? "#1f1f1f" : "#ffffff",
-            color: isDark ? "#ffffff" : "#222222",
-            didOpen: () => {
-                Swal.showLoading();
-            }
-        });
+        $icon.addClass("fa-spin");
 
         try {
 
             await loadDashboard();
 
-            Swal.close();
-
             Swal.fire({
                 toast: true,
                 position: "top-end",
                 icon: "success",
-                title: "Dashboard Updated",
+                title: "Dashboard updated",
                 timer: 1500,
                 showConfirmButton: false,
                 background: $("body").hasClass("dark") ? "#1f1f1f" : "#ffffff",
@@ -48,14 +42,15 @@ $(function () {
 
             Swal.fire({
                 icon: "error",
-                title: "Refresh Failed",
-                text: "Unable to refresh the dashboard.",
+                title: "Refresh failed",
+                text: "Unable to refresh the dashboard. Please try again.",
                 background: $("body").hasClass("dark") ? "#1f1f1f" : "#ffffff",
                 color: $("body").hasClass("dark") ? "#ffffff" : "#222222"
             });
 
         } finally {
 
+            $icon.removeClass("fa-spin");
             $btn.prop("disabled", false);
 
         }
@@ -63,6 +58,300 @@ $(function () {
     });
 
 });
+
+// ==========================
+// HELPERS
+// ==========================
+
+let depositBarChart = null;
+let depositPieChart = null;
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function (c) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[c];
+    });
+}
+
+function toNumber(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+}
+
+function money(value) {
+    return "PHP " + toNumber(value).toLocaleString("en-PH", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function formatDate(value) {
+    if (!value) return "-";
+
+    const date = new Date(String(value).replace(" ", "T"));
+
+    if (Number.isNaN(date.getTime())) return String(value);
+
+    return date.toLocaleDateString("en-PH", {
+        year: "numeric",
+        month: "short",
+        day: "2-digit"
+    });
+}
+
+function plural(count, word) {
+    return count + " " + word + (count === 1 ? "" : "s");
+}
+
+// Reads a CSS variable from the dashboard so charts follow the theme
+function cssVar(name) {
+    return getComputedStyle(document.querySelector(".coop-dash"))
+        .getPropertyValue(name).trim();
+}
+
+// Keep the five biggest members and group the rest as "Others"
+function topFiveWithOthers(data) {
+    const sorted = data
+        .map(d => ({ name: d.name, total: toNumber(d.total) }))
+        .filter(d => d.total > 0)
+        .sort((a, b) => b.total - a.total);
+
+    if (sorted.length <= 6) return sorted;
+
+    const top = sorted.slice(0, 5);
+    const others = sorted.slice(5).reduce((sum, d) => sum + d.total, 0);
+
+    top.push({ name: "Others", total: others });
+
+    return top;
+}
+
+// ==========================
+// CHARTS
+// ==========================
+
+function renderDepositBar(data) {
+
+    const ink = cssVar("--muted");
+    const grid = cssVar("--line");
+
+    if (depositBarChart) {
+        depositBarChart.destroy();
+        depositBarChart = null;
+    }
+
+    const hasData = Array.isArray(data) && data.length > 0;
+
+    $("#depositBarEmpty").toggleClass("d-none", hasData);
+    $("#depositBarBox").toggleClass("d-none", !hasData);
+
+    if (!hasData) return;
+
+    depositBarChart = new Chart(document.getElementById("depositBarChart"), {
+        type: "bar",
+        data: {
+            labels: data.map(d => d.month),
+            datasets: [{
+                label: "Deposits",
+                data: data.map(d => toNumber(d.total)),
+                backgroundColor: cssVar("--c1"),
+                borderRadius: 6,
+                maxBarThickness: 44
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: { label: ctx => " " + money(ctx.parsed.y) }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: { color: ink },
+                    grid: { display: false },
+                    border: { display: false }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: ink,
+                        callback: value => Number(value).toLocaleString("en-PH")
+                    },
+                    grid: { color: grid },
+                    border: { display: false }
+                }
+            }
+        }
+    });
+}
+
+function renderDepositPie(data) {
+
+    const ink = cssVar("--ink");
+
+    if (depositPieChart) {
+        depositPieChart.destroy();
+        depositPieChart = null;
+    }
+
+    const slices = topFiveWithOthers(Array.isArray(data) ? data : []);
+    const hasData = slices.length > 0;
+
+    $("#depositPieEmpty").toggleClass("d-none", hasData);
+    $("#depositPieBox").toggleClass("d-none", !hasData);
+
+    if (!hasData) return;
+
+    const palette = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"].map(cssVar);
+
+    depositPieChart = new Chart(document.getElementById("depositPieChart"), {
+        type: "pie",
+        data: {
+            labels: slices.map(d => d.name),
+            datasets: [{
+                data: slices.map(d => d.total),
+                backgroundColor: slices.map((_, i) => palette[i % palette.length]),
+                borderColor: cssVar("--surface"),
+                borderWidth: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: { color: ink, usePointStyle: true, boxWidth: 8, padding: 14 }
+                },
+                tooltip: {
+                    callbacks: { label: ctx => " " + ctx.label + ": " + money(ctx.parsed) }
+                }
+            }
+        }
+    });
+}
+
+function drawCharts(dashboard) {
+    renderDepositBar(dashboard.depositMonthly || []);
+    renderDepositPie(dashboard.depositByMember || []);
+}
+
+// ==========================
+// TABLES
+// ==========================
+
+function memberCell(row) {
+    return `
+        <span class="member-name">${escapeHTML(row.fullname)}</span>
+        <span class="member-id">${escapeHTML(row.employeeid)}</span>
+    `;
+}
+
+function renderOverdueMembers(rows) {
+
+    const $body = $("#overdueMembers").empty();
+
+    $("#overdueCount").text(rows.length);
+
+    if (!rows.length) {
+        $body.html(`
+            <tr>
+                <td colspan="5" class="table-empty">
+                    <i class="fas fa-check-circle mr-1"></i>
+                    No overdue payments. Everyone is up to date.
+                </td>
+            </tr>
+        `);
+        return;
+    }
+
+    rows.forEach(row => {
+
+        const days = toNumber(row.daysoverdue);
+        const chip = days > 7 ? "chip-danger" : "chip-warn";
+
+        $body.append(`
+            <tr>
+                <td>${memberCell(row)}</td>
+                <td>${escapeHTML(row.loanno)}</td>
+                <td>${escapeHTML(formatDate(row.duedate))}</td>
+                <td><span class="chip ${chip}">${plural(days, "day")}</span></td>
+                <td class="text-right amount-danger">${money(row.amountdue)}</td>
+            </tr>
+        `);
+    });
+}
+
+function renderBalanceMembers(rows) {
+
+    const $body = $("#balanceMembers").empty();
+
+    $("#balanceCount").text(rows.length);
+
+    if (!rows.length) {
+        $body.html(`
+            <tr>
+                <td colspan="6" class="table-empty">
+                    No members have a remaining balance.
+                </td>
+            </tr>
+        `);
+        return;
+    }
+
+    rows.forEach(row => {
+
+        const loan = toNumber(row.totalloan);
+        const paid = toNumber(row.totalpaid);
+        const pct = loan > 0 ? Math.min(100, Math.round((paid / loan) * 100)) : 0;
+
+        $body.append(`
+            <tr>
+                <td>${memberCell(row)}</td>
+                <td>${escapeHTML(row.loanno)}</td>
+                <td class="text-right">${money(loan)}</td>
+                <td class="text-right">${money(paid)}</td>
+                <td class="col-progress">
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width:${pct}%"></div>
+                    </div>
+                    <span class="progress-text">${pct}% paid</span>
+                </td>
+                <td class="text-right amount-warn">${money(row.balance)}</td>
+            </tr>
+        `);
+    });
+}
+
+// ==========================
+// KEY FIGURES
+// ==========================
+
+function renderKpis(dashboard) {
+
+    const monthly = dashboard.depositMonthly || [];
+    const balances = dashboard.balanceMembers || [];
+    const overdue = dashboard.overdueMembers || [];
+
+    const deposits = monthly.reduce((sum, d) => sum + toNumber(d.total), 0);
+    const balance = balances.reduce((sum, r) => sum + toNumber(r.balance), 0);
+    const due = overdue.reduce((sum, r) => sum + toNumber(r.amountdue), 0);
+
+    $("#totalMembers").text(toNumber(dashboard.totalMembers).toLocaleString("en-PH"));
+    $("#kpiDeposits").text(money(deposits));
+    $("#kpiBalance").text(money(balance));
+    $("#kpiBalanceNote").text(plural(balances.length, "member"));
+    $("#kpiOverdue").text(money(due));
+    $("#kpiOverdueNote").text(plural(overdue.length, "member"));
+}
 
 // ==========================
 // LOAD DASHBOARD
@@ -74,39 +363,19 @@ async function loadDashboard() {
 
         const dashboard = await queryUtility.Load("/dashboard/load-dashboard");
 
-        $("#totalMembers").text(dashboard.totalMembers || 0);
-        $("#totalUsers").text(dashboard.totalUsers || 0);
-        $("#totalLoanRates").text(dashboard.totalLoanRates || 0);
-        $("#totalDenomination").text(dashboard.totalDenomination || 0);
+        renderKpis(dashboard);
+        drawCharts(dashboard);
+        renderOverdueMembers(dashboard.overdueMembers || []);
+        renderBalanceMembers(dashboard.balanceMembers || []);
 
-        $("#recentMembers").empty();
+        window.lastDashboardData = dashboard;
 
-        if (dashboard.members && dashboard.members.length > 0) {
-
-            dashboard.members.forEach(member => {
-
-                $("#recentMembers").append(`
-                    <tr>
-                        <td>${member.employeeid}</td>
-                        <td>${member.fullname}</td>
-                        <td>${member.contact}</td>
-                        <td>${member.registerdate}</td>
-                    </tr>
-                `);
-
-            });
-
-        } else {
-
-            $("#recentMembers").html(`
-                <tr>
-                    <td colspan="4" class="text-center text-muted">
-                        No members found.
-                    </td>
-                </tr>
-            `);
-
-        }
+        $("#lastUpdated").text(
+            "Updated " + new Date().toLocaleTimeString("en-PH", {
+                hour: "2-digit",
+                minute: "2-digit"
+            })
+        );
 
         return dashboard;
 

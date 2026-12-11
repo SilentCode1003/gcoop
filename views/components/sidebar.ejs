@@ -31,17 +31,16 @@
     </a>
   </li>
 
+  <!-- ===================== MASTER FILES ===================== -->
   <% const showMasterFiles =
-    can("Members") || can("Users") || can("Roles") || can("Routes"); %>
+    can("Members") || can("Users") || can("Roles") || can("Routes") ||
+    can("Loan Rates") || can("Denominations"); %>
 
   <% if (showMasterFiles) { %>
   <hr class="sidebar-divider" />
-
-  <!-- Master Files -->
   <div class="sidebar-heading">Master Files</div>
   <% } %>
 
-  <!-- Members -->
   <% if (can("Members")) { %>
   <li
     class="nav-item <%= title === 'Members' ? 'active' : '' %>"
@@ -54,7 +53,6 @@
   </li>
   <% } %>
 
-  <!-- Users -->
   <% if (can("Users")) { %>
   <li
     class="nav-item <%= title === 'User Accounts' ? 'active' : '' %>"
@@ -67,7 +65,6 @@
   </li>
   <% } %>
 
-  <!-- Roles & Permissions -->
   <% if (can("Roles")) { %>
   <li
     class="nav-item <%= title === 'Roles & Permissions' ? 'active' : '' %>"
@@ -80,7 +77,6 @@
   </li>
   <% } %>
 
-  <!-- Routes -->
   <% if (can("Routes")) { %>
   <li
     class="nav-item <%= title === 'Routes' ? 'active' : '' %>"
@@ -93,18 +89,6 @@
   </li>
   <% } %>
 
-  <% const showLoanManagement =
-    can("Loan Rates") || can("Denominations") ||
-    can("Member Savings") || can("Savings Ledger"); %>
-
-  <% if (showLoanManagement) { %>
-  <hr class="sidebar-divider" />
-
-  <!-- Loan Management -->
-  <div class="sidebar-heading">Loan Management</div>
-  <% } %>
-
-  <!-- Loan Rates -->
   <% if (can("Loan Rates")) { %>
   <li
     class="nav-item <%= title === 'Loan Rates' ? 'active' : '' %>"
@@ -117,7 +101,6 @@
   </li>
   <% } %>
 
-  <!-- Denominations -->
   <% if (can("Denominations")) { %>
   <li
     class="nav-item <%= title === 'Denominations' ? 'active' : '' %>"
@@ -130,20 +113,15 @@
   </li>
   <% } %>
 
-  <!-- Member Savings -->
-  <% if (can("Member Savings")) { %>
-  <li
-    class="nav-item <%= title === 'Member Savings' ? 'active' : '' %>"
-    id="menuMemberSavings"
-  >
-    <a class="nav-link" href="/member-savings">
-      <i class="fas fa-piggy-bank"></i>
-      <span>Member Savings</span>
-    </a>
-  </li>
+  <!-- ===================== AUDIT LOG ===================== -->
+  <% const showAuditLog =
+    can("Savings Ledger") || can("Loan Ledger"); %>
+
+  <% if (showAuditLog) { %>
+  <hr class="sidebar-divider" />
+  <div class="sidebar-heading">Audit Log</div>
   <% } %>
 
-  <!-- Savings Ledger -->
   <% if (can("Savings Ledger")) { %>
   <li
     class="nav-item <%= title === 'Savings Ledger' ? 'active' : '' %>"
@@ -152,6 +130,36 @@
     <a class="nav-link" href="/savings-ledger">
       <i class="fas fa-book"></i>
       <span>Savings Ledger</span>
+    </a>
+  </li>
+  <% } %>
+
+  <% if (can("Loan Ledger")) { %>
+  <li
+    class="nav-item <%= title === 'Loan Ledger' ? 'active' : '' %>"
+    id="menuLoanLedger"
+  >
+    <a class="nav-link" href="/loan-ledger">
+      <i class="fas fa-file-invoice-dollar"></i>
+      <span>Loan Ledger</span>
+    </a>
+  </li>
+  <% } %>
+
+  <!-- ===================== MEMBER MANAGEMENT ===================== -->
+  <% const showMemberManagement = can("Member Savings"); %>
+
+  <% if (showMemberManagement) { %>
+  <hr class="sidebar-divider" />
+  <div class="sidebar-heading">Member Management</div>
+
+  <li
+    class="nav-item <%= title === 'Member Savings' ? 'active' : '' %>"
+    id="menuMemberSavings"
+  >
+    <a class="nav-link" href="/member-savings">
+      <i class="fas fa-piggy-bank"></i>
+      <span>Member Savings</span>
     </a>
   </li>
   <% } %>

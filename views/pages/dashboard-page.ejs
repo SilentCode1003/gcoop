@@ -1,166 +1,149 @@
-<div class="container-fluid">
-  <!-- Dashboard Header -->
-  <div
-    class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4"
-  >
-    <h3 class="dashboard-title mb-3 mb-md-0">
-      <i class="fas fa-chart-line mr-2"></i>
-      Dashboard
-    </h3>
+<div class="container-fluid coop-dash">
+  <div class="dash-shell">
 
-    <button type="button" id="btnRefresh" class="btn btn-refresh shadow-sm">
-      <i class="fas fa-sync-alt mr-2"></i>
-      Refresh Dashboard
-    </button>
-  </div>
+    <!-- Banner (matches Savings Ledger header) -->
+    <div class="dash-banner">
+      <div class="banner-title">
+        <i class="fas fa-chart-line"></i>
+        <div>
+          <h1>Dashboard</h1>
+          <small id="lastUpdated">Loading latest figures...</small>
+        </div>
+      </div>
 
-  <!-- Statistics -->
-  <div class="row">
-    <!-- Members -->
-    <div class="col-xl-3 col-md-6 mb-4">
-      <div
-        class="card dashboard-card card-danger h-100"
-        role="button"
-        tabindex="0"
-        onclick="window.location.href = '/members'"
-        onkeypress="
-          if (event.key === 'Enter') {
-            window.location.href = '/members';
-          }
-        "
-      >
-        <div class="card-body">
-          <div class="row no-gutters align-items-center">
-            <div class="col">
-              <div class="card-label members">Members</div>
+      <button type="button" id="btnRefresh" class="banner-btn" title="Refresh dashboard" aria-label="Refresh dashboard">
+        <i class="fas fa-sync-alt"></i>
+      </button>
+    </div>
 
-              <h2 id="totalMembers">0</h2>
-            </div>
+    <div class="dash-content">
 
-            <div class="col-auto">
-              <i class="fas fa-users dashboard-icon members"></i>
-            </div>
+      <!-- Stat cards -->
+      <div class="row">
+        <div class="col-xl-3 col-md-6 mb-3">
+          <a class="stat" href="/members">
+            <span class="stat-icon tone-brand"><i class="fas fa-users"></i></span>
+            <span class="stat-body">
+              <span class="stat-label">Members</span>
+              <span class="stat-value" id="totalMembers">0</span>
+              <span class="stat-note">Registered members</span>
+            </span>
+          </a>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+          <div class="stat">
+            <span class="stat-icon tone-ok"><i class="fas fa-piggy-bank"></i></span>
+            <span class="stat-body">
+              <span class="stat-label">Total Deposits</span>
+              <span class="stat-value" id="kpiDeposits">PHP 0.00</span>
+              <span class="stat-note">Across the months shown</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+          <div class="stat">
+            <span class="stat-icon tone-warn"><i class="fas fa-wallet"></i></span>
+            <span class="stat-body">
+              <span class="stat-label">Remaining Balance</span>
+              <span class="stat-value" id="kpiBalance">PHP 0.00</span>
+              <span class="stat-note" id="kpiBalanceNote">0 members</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+          <div class="stat">
+            <span class="stat-icon tone-danger"><i class="fas fa-exclamation-triangle"></i></span>
+            <span class="stat-body">
+              <span class="stat-label">Overdue Amount</span>
+              <span class="stat-value" id="kpiOverdue">PHP 0.00</span>
+              <span class="stat-note" id="kpiOverdueNote">0 members</span>
+            </span>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Users -->
-    <div class="col-xl-3 col-md-6 mb-4">
-      <div
-        class="card dashboard-card card-primary h-100"
-        role="button"
-        tabindex="0"
-        onclick="window.location.href = '/users'"
-        onkeypress="
-          if (event.key === 'Enter') {
-            window.location.href = '/users';
-          }
-        "
-      >
-        <div class="card-body">
-          <div class="row no-gutters align-items-center">
-            <div class="col">
-              <div class="card-label users">Users</div>
-
-              <h2 id="totalUsers">0</h2>
+      <!-- Charts -->
+      <div class="row">
+        <div class="col-xl-7 mb-4">
+          <section class="dash-panel h-100">
+            <div class="panel-head">
+              <h2 class="panel-title"><i class="fas fa-chart-bar"></i> Monthly Deposits</h2>
             </div>
-
-            <div class="col-auto">
-              <i class="fas fa-user-shield dashboard-icon users"></i>
+            <div class="panel-body">
+              <div class="chart-box" id="depositBarBox"><canvas id="depositBarChart"></canvas></div>
+              <div id="depositBarEmpty" class="panel-empty d-none">
+                <i class="fas fa-chart-bar"></i>
+                <p>No deposits recorded yet.</p>
+              </div>
             </div>
-          </div>
+          </section>
+        </div>
+
+        <div class="col-xl-5 mb-4">
+          <section class="dash-panel h-100">
+            <div class="panel-head">
+              <h2 class="panel-title"><i class="fas fa-chart-pie"></i> Deposits by Member</h2>
+              <span class="panel-hint">Top 5 and others</span>
+            </div>
+            <div class="panel-body">
+              <div class="chart-box" id="depositPieBox"><canvas id="depositPieChart"></canvas></div>
+              <div id="depositPieEmpty" class="panel-empty d-none">
+                <i class="fas fa-chart-pie"></i>
+                <p>No deposits recorded yet.</p>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
-    </div>
 
-    <!-- Loan Rates -->
-    <div class="col-xl-3 col-md-6 mb-4">
-      <div
-        class="card dashboard-card card-success h-100"
-        role="button"
-        tabindex="0"
-        onclick="window.location.href = '/loan-rates'"
-        onkeypress="
-          if (event.key === 'Enter') {
-            window.location.href = '/loan-rates';
-          }
-        "
-      >
-        <div class="card-body">
-          <div class="row no-gutters align-items-center">
-            <div class="col">
-              <div class="card-label loans">Loan Rates</div>
-
-              <h2 id="totalLoanRates">0</h2>
-            </div>
-
-            <div class="col-auto">
-              <i class="fas fa-percent dashboard-icon loans"></i>
-            </div>
-          </div>
+      <!-- Overdue -->
+      <section class="dash-panel mb-4">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fas fa-exclamation-triangle"></i> Overdue Payments</h2>
+          <span class="count-pill pill-danger"><i class="fas fa-database"></i> <span id="overdueCount">0</span></span>
         </div>
-      </div>
-    </div>
-
-    <!-- Denominations -->
-    <div class="col-xl-3 col-md-6 mb-4">
-      <div
-        class="card dashboard-card card-warning h-100"
-        role="button"
-        tabindex="0"
-        onclick="window.location.href = '/denominations'"
-        onkeypress="
-          if (event.key === 'Enter') {
-            window.location.href = '/denominations';
-          }
-        "
-      >
-        <div class="card-body">
-          <div class="row no-gutters align-items-center">
-            <div class="col">
-              <div class="card-label denomination">Denominations</div>
-
-              <h2 id="totalDenomination">0</h2>
-            </div>
-
-            <div class="col-auto">
-              <i class="fas fa-money-bill-wave dashboard-icon denomination"></i>
-            </div>
-          </div>
+        <div class="table-responsive">
+          <table class="dash-table" id="overdueTable">
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Loan No.</th>
+                <th>Due Date</th>
+                <th>Overdue</th>
+                <th class="text-right">Amount Due</th>
+              </tr>
+            </thead>
+            <tbody id="overdueMembers"></tbody>
+          </table>
         </div>
-      </div>
-    </div>
-  </div>
+      </section>
 
-  <!-- Recent Members -->
-  <div class="card dashboard-table glass-card shadow mb-4">
-    <div class="card-header glass-header">
-      <h5 class="m-0 font-weight-bold">
-        <i class="fas fa-users mr-2"></i>
+      <!-- Remaining balance -->
+      <section class="dash-panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fas fa-wallet"></i> Remaining Balances</h2>
+          <span class="count-pill pill-warn"><i class="fas fa-database"></i> <span id="balanceCount">0</span></span>
+        </div>
+        <div class="table-responsive">
+          <table class="dash-table" id="balanceTable">
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Loan No.</th>
+                <th class="text-right">Total Loan</th>
+                <th class="text-right">Paid</th>
+                <th class="col-progress">Progress</th>
+                <th class="text-right">Balance</th>
+              </tr>
+            </thead>
+            <tbody id="balanceMembers"></tbody>
+          </table>
+        </div>
+      </section>
 
-        Recent Members
-      </h5>
-    </div>
-
-    <div class="card-body">
-      <div class="table-responsive">
-        <table class="table table-hover mb-0" id="dataTable">
-          <thead>
-            <tr>
-              <th>Employee ID</th>
-
-              <th>Full Name</th>
-
-              <th>Contact</th>
-
-              <th>Registered Date</th>
-            </tr>
-          </thead>
-
-          <tbody id="recentMembers"></tbody>
-        </table>
-      </div>
     </div>
   </div>
 </div>

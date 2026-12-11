@@ -1,615 +1,345 @@
-/* ==========================================================
-   5L COOP
-   DASHBOARD.CSS
-========================================================== */
+/* 5L Solutions Coop - Dashboard (styled to match the Savings Ledger)
+   Scoped under .coop-dash. Dark mode follows  body.dark  */
+
+.coop-dash {
+  --shell: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f1f0;
+  --line: #e5dfdd;
+  --ink: #1f1a19;
+  --muted: #7a706d;
+
+  --brand: #a71920;
+  --ok: #15803d;
+  --warn: #b45309;
+  --danger: #b91c1c;
+
+  --brand-soft: rgba(167, 25, 32, .1);
+  --ok-soft: rgba(21, 128, 61, .13);
+  --warn-soft: rgba(180, 83, 9, .13);
+  --danger-soft: rgba(185, 28, 28, .13);
 
-/* ===========================
-   PAGE HEADER
-=========================== */
+  --c1: #a71920; --c2: #2563eb; --c3: #15803d;
+  --c4: #d97706; --c5: #7c3aed; --c6: #8a817e;
 
-.dashboard-header{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    margin-bottom:30px;
-    gap:20px;
-    flex-wrap:wrap;
-}
-
-.dashboard-title{
-    color:var(--text);
-    font-size:32px;
-    font-weight:700;
-    margin:0;
-    display:flex;
-    align-items:center;
-    gap:12px;
-}
-
-.dashboard-title i{
-    color:var(--primary);
-}
-
-/* ===========================
-   REFRESH BUTTON
-=========================== */
-
-.btn-refresh{
-
-    background:var(--glass);
-
-    color:var(--text);
-
-    border:1px solid var(--border);
-
-    backdrop-filter:blur(15px);
-
-    border-radius:14px;
-
-    height:45px;
-
-    padding:0 20px;
-
-    transition:.3s;
-}
-
-.btn-refresh:hover{
-
-    background:var(--primary);
-
-    border-color:var(--primary);
-
-    color:#fff;
-
-    transform:translateY(-2px);
-
-}
-
-/* ===========================
-   DASHBOARD CARDS
-=========================== */
-.dashboard-card{
-
-    position:relative;
-
-    overflow:hidden;
-
-    background:var(--card);
-
-    backdrop-filter:blur(var(--blur));
-    -webkit-backdrop-filter:blur(var(--blur));
-
-    border:1px solid var(--border);
-
-    border-radius:20px;
-
-    box-shadow:var(--shadow);
-
-    transition:.35s ease;
-
-}
-
-.dashboard-card:hover{
-
-    transform:translateY(-6px);
-
-    box-shadow:var(--shadow-lg);
-
-}
-
-.dashboard-card .card-body{
-
-    padding:24px 22px;
-
-    position:relative;
-
-    z-index:2;
-
-}
-
-.dashboard-card h2{
-
-    color:var(--text);
-
-    font-size:46px;
-
-    font-weight:700;
-
-    margin:0;
-
-}
-
-.dashboard-card small{
-
-    color:var(--text-muted);
-
-}
-.dashboard-card::after{
-
-    content:"";
-
-    position:absolute;
-
-    width:260px;
-    height:260px;
-
-    right:-110px;
-    top:-90px;
-
-    transform:rotate(-35deg);
-
-    background:
-        linear-gradient(
-            135deg,
-            transparent 25%,
-            rgba(153,27,27,.12) 50%,
-            transparent 75%
-        );
-
-    pointer-events:none;
-
-}
-.dashboard-card::before{
-
-    content:"";
-
-    position:absolute;
-
-    top:0;
-    left:0;
-
-    width:8px;
-    height:100%;
-
-    border-radius:20px 0 0 20px;
-
-}
-
-/* ===========================
-   LABEL
-=========================== */
-
-.card-label{
-    font-size:12px;
-    font-weight:700;
-    text-transform:uppercase;
-    letter-spacing:1px;
-    margin-bottom:8px;
-}
-
-/* ===========================
-   COUNTER
-=========================== */
-
-.dashboard-card h2{
-    color:#fff;
-    font-size:46px;
-    font-weight:700;
-    margin:0;
-    line-height:1;
-}
-
-/* ===========================
-   ICON
-=========================== */
-
-.dashboard-card .col-auto{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-}
-
-.dashboard-card .col-auto i{
-    font-size:58px;
-    transition:.35s;
-}
-
-.dashboard-card:hover .col-auto i{
-    transform:scale(1.12);
-}
-
-/* ===========================
-   CARD COLORS
-=========================== */
-
-/* MEMBERS */
-
-.card-danger::before{
-    background:#ff5757;
-}
-
-.card-danger .card-label{
-    color:#ff5757;
-}
-
-.card-danger i{
-    color:#ff5757;
-}
+  color: var(--ink);
+  padding-bottom: 1.5rem;
+}
+
+body.dark .coop-dash {
+  --shell: rgba(14, 12, 12, .92);
+  --surface: #131010;
+  --surface-2: #231f1f;
+  --line: rgba(255, 255, 255, .08);
+  --ink: #f5f0ef;
+  --muted: #a99f9c;
+
+  --brand: #ef4a52;
+  --ok: #22c55e;
+  --warn: #f5b942;
+  --danger: #f4636a;
 
-/* USERS */
-
-.card-primary::before{
-    background:#4f8cff;
-}
-
-.card-primary .card-label{
-    color:#4f8cff;
-}
-
-.card-primary i{
-    color:#4f8cff;
-}
-
-/* ==========================================================
-   CARD ACCENT COLORS
-========================================================== */
-
-/* MEMBERS */
-
-.card-danger::before{
-    background:#ef4444;
-}
-
-.card-danger .card-label,
-.card-danger i{
-    color:#ef4444;
-}
-
-/* USERS */
-
-.card-primary::before{
-    background:#3b82f6;
-}
-
-.card-primary .card-label,
-.card-primary i{
-    color:#3b82f6;
-}
-
-/* LOAN */
-
-.card-success::before{
-    background:#10b981;
-}
-
-.card-success .card-label,
-.card-success i{
-    color:#10b981;
-}
-
-/* DENOMINATION */
-
-.card-warning::before{
-    background:#f59e0b;
-}
-
-.card-warning .card-label,
-.card-warning i{
-    color:#f59e0b;
-}
-/* ===========================
-   TABLE CARD
-=========================== */
-
-.dashboard-table table{
-    margin:0;
-}
-
-.dashboard-table thead{
-    background:var(--table-header);
-}
-
-.dashboard-table thead th{
-
-    color:#fff;
-
-    border:none;
-
-    padding:15px;
-
-    font-weight:600;
-
-}
-
-.dashboard-table tbody tr{
-
-    background:var(--table-row);
-
-    transition:.25s;
-
-}
-
-.dashboard-table tbody tr:hover{
-
-    background:var(--table-hover);
-
+  --brand-soft: rgba(239, 74, 82, .16);
+  --ok-soft: rgba(34, 197, 94, .15);
+  --warn-soft: rgba(245, 185, 66, .15);
+  --danger-soft: rgba(244, 99, 106, .16);
+
+  --c1: #ef4a52; --c2: #60a5fa; --c3: #22c55e;
+  --c4: #f5b942; --c5: #a78bfa; --c6: #9a918e;
 }
-
-.dashboard-table td{
+
+/* ---------- Shell + banner ---------- */
+
+.coop-dash .dash-shell {
+  background: var(--shell);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+}
 
-    color:var(--text);
-
-    border-color:var(--border);
-
-    padding:14px;
-
+.coop-dash .dash-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.75rem;
+  color: #fff;
+  background: linear-gradient(90deg, #a71920 0%, #8a1218 100%);
 }
+
+.coop-dash .banner-title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
 
-/* ===========================
-   TABLE HEADER
-=========================== */
+.coop-dash .banner-title > i {
+  font-size: 1.7rem;
+}
 
-.glass-header{
-    background:linear-gradient(135deg,#991b1b,#650000);
-    color:#fff;
-    border:none;
-    padding:18px 24px;
+.coop-dash .banner-title h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
 }
 
-.glass-header h6{
-    margin:0;
-    font-size:17px;
-    font-weight:700;
+.coop-dash .banner-title small {
+  display: block;
+  font-size: .8rem;
+  color: rgba(255, 255, 255, .85);
 }
 
-/* ===========================
-   TABLE
-=========================== */
-
-.dashboard-table table{
-    margin:0;
+.coop-dash .banner-btn {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .06);
+  color: #fff;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: background .15s;
 }
 
-.dashboard-table thead{
-    background:#991b1b;
-}
+.coop-dash .banner-btn:hover { background: rgba(255, 255, 255, .18); }
+.coop-dash .banner-btn:disabled { opacity: .6; cursor: progress; }
+.coop-dash .banner-btn:focus-visible,
+.coop-dash a.stat:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-.dashboard-table thead th{
-    color:#fff;
-    border:none;
-    padding:15px;
-    font-weight:600;
+.coop-dash .dash-content {
+  padding: 1.75rem;
 }
 
-.dashboard-table tbody tr{
-    background:rgba(255,255,255,.03);
-    transition:.25s;
-}
+/* ---------- Stat cards ---------- */
 
-.dashboard-table tbody tr:hover{
-    background:rgba(255,255,255,.08);
+.coop-dash .stat {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 1.15rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: inherit;
+  text-decoration: none;
 }
 
-.dashboard-table td{
-    color:#fff;
-    border-color:rgba(255,255,255,.05);
-    padding:14px;
+.coop-dash a.stat:hover {
+  border-color: var(--brand);
+  color: inherit;
+  text-decoration: none;
 }
 
-/* ===========================
-   EMPTY TABLE
-=========================== */
-
-.dashboard-table tbody td:only-child{
-    text-align:center;
-    padding:30px;
+.coop-dash .stat-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  font-size: 1.15rem;
 }
 
-/* ===========================
-   ANIMATION
-=========================== */
+.coop-dash .tone-brand  { background: var(--brand-soft);  color: var(--brand); }
+.coop-dash .tone-ok     { background: var(--ok-soft);     color: var(--ok); }
+.coop-dash .tone-warn   { background: var(--warn-soft);   color: var(--warn); }
+.coop-dash .tone-danger { background: var(--danger-soft); color: var(--danger); }
 
-.dashboard-card{
-    animation:fadeCard .5s ease;
+.coop-dash .stat-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
-
-@keyframes fadeCard{
 
-    from{
-        opacity:0;
-        transform:translateY(20px);
-    }
-
-    to{
-        opacity:1;
-        transform:translateY(0);
-    }
-
+.coop-dash .stat-label {
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
-
-/* ===========================
-   RESPONSIVE
-=========================== */
 
-@media (max-width:992px){
-
-    .dashboard-title{
-        font-size:26px;
-    }
-
-    .dashboard-card h2{
-        font-size:34px;
-    }
-
-    .dashboard-card .col-auto i{
-        font-size:46px;
-    }
-
+.coop-dash .stat-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-
-@media (max-width:768px){
-
-    .dashboard-header{
-        flex-direction:column;
-        align-items:flex-start;
-    }
 
-    .btn-refresh{
-        width:100%;
-        justify-content:center;
-    }
-
-    .dashboard-card{
-        margin-bottom:20px;
-    }
-
+.coop-dash .stat-note {
+  font-size: .75rem;
+  color: var(--muted);
 }
-
-/* ===========================
-   DASHBOARD CARDS
-=========================== */
-
-html:not(.dark) .dashboard-card{
-
-    background:
-        linear-gradient(
-            145deg,
-            #ffffff,
-            #f6f6f6
-        );
-
-    border:1px solid #e5e7eb;
 
-    box-shadow:
-        0 10px 25px rgba(0,0,0,.08);
+/* ---------- Panels ---------- */
 
+.coop-dash .dash-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
-html:not(.dark) .dashboard-card::after{
-
-    background:
-        linear-gradient(
-            135deg,
-            transparent 20%,
-            rgba(153,27,27,.12) 50%,
-            transparent 80%
-        );
-
+.coop-dash .panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 1.1rem 1.4rem;
 }
-
-html:not(.dark) .dashboard-card:hover{
 
-    box-shadow:
-        0 18px 35px rgba(0,0,0,.12);
-
+.coop-dash .panel-title {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink);
 }
 
-html:not(.dark) .dashboard-card h2{
-    color:#1f2937;
-}
+.coop-dash .panel-title i { color: var(--brand); }
 
-html:not(.dark) .dashboard-card small{
-    color:#6b7280;
+.coop-dash .panel-hint {
+  font-size: .78rem;
+  color: var(--muted);
 }
-
-/* ===========================
-   TABLE
-=========================== */
 
-html:not(.dark) .dashboard-table{
-
-    background:#ffffff;
-
-    border:1px solid #e5e7eb;
-
-    box-shadow:
-        0 12px 30px rgba(0,0,0,.08);
-
+.coop-dash .panel-body {
+  padding: .25rem 1.4rem 1.4rem;
 }
-
-html:not(.dark) .glass-header{
-
-    background:
-        linear-gradient(
-            135deg,
-            #b91c1c,
-            #991b1b
-        );
 
+.coop-dash .chart-box {
+  position: relative;
+  height: 300px;
 }
 
-html:not(.dark) .dashboard-table thead{
-
-    background:#991b1b;
-
+.coop-dash .panel-empty {
+  display: grid;
+  place-items: center;
+  gap: .25rem;
+  padding: 3rem 1rem;
+  color: var(--muted);
+  text-align: center;
 }
-
-html:not(.dark) .dashboard-table thead th{
 
-    color:#ffffff;
+.coop-dash .panel-empty i { font-size: 1.8rem; opacity: .5; }
+.coop-dash .panel-empty p { margin: 0; font-size: .9rem; }
 
+.coop-dash .count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .4rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-html:not(.dark) .dashboard-table tbody tr{
+.coop-dash .pill-danger { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
+.coop-dash .pill-warn   { color: var(--warn);   background: var(--warn-soft);   border-color: transparent; }
 
-    background:#ffffff;
+/* ---------- Tables ---------- */
 
+.coop-dash .dash-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  color: var(--ink);
 }
 
-html:not(.dark) .dashboard-table tbody tr:nth-child(even){
-
-    background:#f9fafb;
-
+.coop-dash .dash-table th {
+  padding: 1rem 1.4rem;
+  background: var(--surface-2);
+  border: 0;
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
 }
-
-html:not(.dark) .dashboard-table tbody tr:hover{
 
-    background:#f3f4f6;
-
+.coop-dash .dash-table td {
+  padding: .95rem 1.4rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
 }
 
-html:not(.dark) .dashboard-table td{
+.coop-dash .dash-table tbody tr:hover td { background: var(--surface-2); }
 
-    color:#374151;
+.coop-dash .member-name { display: block; font-weight: 700; }
+.coop-dash .member-id   { display: block; font-size: .75rem; color: var(--muted); }
 
-    border-color:#e5e7eb;
+.coop-dash .amount-danger { font-weight: 700; color: var(--danger); }
+.coop-dash .amount-warn   { font-weight: 700; color: var(--warn); }
 
+.coop-dash .chip {
+  display: inline-block;
+  padding: .25rem .7rem;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-/* ==========================================================
-   CARD ACCENT COLORS
-========================================================== */
+.coop-dash .chip-warn   { background: var(--warn-soft);   color: var(--warn); }
+.coop-dash .chip-danger { background: var(--danger-soft); color: var(--danger); }
 
-/* MEMBERS */
-
-.card-danger::before{
-    background:#ef4444;
-}
+.coop-dash .col-progress { min-width: 150px; }
 
-.card-danger .card-label,
-.card-danger i{
-    color:#ef4444;
+.coop-dash .progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
 }
 
-/* USERS */
-
-.card-primary::before{
-    background:#3b82f6;
+.coop-dash .progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ok);
 }
 
-.card-primary .card-label,
-.card-primary i{
-    color:#3b82f6;
+.coop-dash .progress-text {
+  display: block;
+  margin-top: .3rem;
+  font-size: .72rem;
+  color: var(--muted);
 }
 
-/* LOAN */
-
-.card-success::before{
-    background:#10b981;
+.coop-dash .table-empty {
+  padding: 2.5rem 1rem !important;
+  text-align: center;
+  color: var(--muted);
 }
 
-.card-success .card-label,
-.card-success i{
-    color:#10b981;
-}
+/* ---------- Responsive ---------- */
 
-/* DENOMINATION */
+@media (max-width: 575.98px) {
+  .coop-dash .dash-banner,
+  .coop-dash .dash-content { padding-left: 1rem; padding-right: 1rem; }
 
-.card-warning::before{
-    background:#f59e0b;
+  .coop-dash .dash-table th,
+  .coop-dash .dash-table td,
+  .coop-dash .panel-head,
+  .coop-dash .panel-body { padding-left: 1rem; padding-right: 1rem; }
 }
 
-.card-warning .card-label,
-.card-warning i{
-    color:#f59e0b;
+@media (prefers-reduced-motion: reduce) {
+  .coop-dash * { transition: none !important; }
 }
