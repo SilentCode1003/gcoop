@@ -127,6 +127,9 @@ async function getBalance(memberId) {
 async function insertLedger(entry) {
     for (let attempt = 0; attempt < 5; attempt++) {
         const referenceNo = await generateReferenceNo();
+        let select_member_savings = `SELECT ms_id FROM member_savings WHERE ms_member_id = ${entry.memberId}`;
+        let member_savings = await Query(select_member_savings);
+        const { ms_id } = member_savings[0];
 
         try {
             await Query(
@@ -144,7 +147,7 @@ async function insertLedger(entry) {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     crypto.randomUUID(),
-                    entry.memberId,
+                    ms_id,
                     entry.type,
                     entry.amount,
                     entry.balanceAfter,
@@ -840,8 +843,8 @@ router.post("/bulk-upload", receiveFile, async function (req, res) {
                 if (next < 0) {
                     problems.push(
                         "Insufficient balance. Balance at this point would be -₱" +
-                            Math.abs(next).toFixed(2) +
-                            "."
+                        Math.abs(next).toFixed(2) +
+                        "."
                     );
                 } else {
                     running.set(member.memberId, next);

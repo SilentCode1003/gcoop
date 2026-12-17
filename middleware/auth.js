@@ -50,7 +50,7 @@ const auth = async (req, res, next) => {
     // mu_role may hold the role id or the role name; both are matched.
     const rows = await Query(
       `SELECT rt.mr_name AS name, p.mrp_permission AS permission
-       FROM master_role_permission p
+       FROM master_role_permissions p
        INNER JOIN master_roles ro ON ro.mr_id = p.mrp_role_id
        INNER JOIN master_routes rt ON rt.mr_id = p.mrp_route_id
        WHERE ro.mr_id = ? OR ro.mr_name = ?`,

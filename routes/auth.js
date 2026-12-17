@@ -23,7 +23,7 @@ async function loadAccess(roleId) {
             rt.mr_name       AS route_name,
             p.mrp_permission AS permission
      FROM master_roles ro
-     LEFT JOIN master_role_permission p ON p.mrp_role_id = ro.mr_id
+     LEFT JOIN master_role_permissions p ON p.mrp_role_id = ro.mr_id
      LEFT JOIN master_routes rt         ON rt.mr_id = p.mrp_route_id
      WHERE ro.mr_id = ?`,
     [roleId]

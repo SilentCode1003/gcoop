@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "nodemon ./bin/www",
-    "start": "nodemon ./bin/www",
-    "encrypt": "node ./database/cryptography.js encrypt"
+    "start": "node ./bin/www",
+    "encrypt": "node ./database/cryptography.js encrypt",
+    "db:setup": "powershell -ExecutionPolicy Bypass -File ./util/setup_db.ps1"
   },
   "dependencies": {
     "connect-mongo": "^6.0.0",

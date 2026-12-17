@@ -135,7 +135,7 @@ router.get("/load-permission/:roleId", async function (req, res) {
             `SELECT
                 mrp_route_id AS routeId,
                 mrp_permission AS permission
-             FROM master_role_permission
+             FROM master_role_permissions
              WHERE mrp_role_id = ?`,
             [roleId]
         );
@@ -250,7 +250,7 @@ router.put("/save-permissions/:roleId", async function (req, res) {
 
         const current = await Query(
             `SELECT mrp_id, mrp_route_id, mrp_permission
-             FROM master_role_permission
+             FROM master_role_permissions
              WHERE mrp_role_id = ?`,
             [roleId]
         );
@@ -268,7 +268,7 @@ router.put("/save-permissions/:roleId", async function (req, res) {
             // no longer selected (or a duplicate row) -> delete
             if (want === undefined || seen.has(routeId)) {
                 await Query(
-                    `DELETE FROM master_role_permission WHERE mrp_id = ?`,
+                    `DELETE FROM master_role_permissions WHERE mrp_id = ?`,
                     [row.mrp_id]
                 );
                 removed++;
@@ -279,7 +279,7 @@ router.put("/save-permissions/:roleId", async function (req, res) {
 
             if (row.mrp_permission !== want) {
                 await Query(
-                    `UPDATE master_role_permission
+                    `UPDATE master_role_permissions
                      SET mrp_permission = ?, mrp_update_at = ?
                      WHERE mrp_id = ?`,
                     [want, now, row.mrp_id]
@@ -292,7 +292,7 @@ router.put("/save-permissions/:roleId", async function (req, res) {
             if (seen.has(routeId)) continue;
 
             await Query(
-                `INSERT INTO master_role_permission
+                `INSERT INTO master_role_permissions
                     (mrp_role_id, mrp_route_id, mrp_permission, mrp_create_at)
                  VALUES (?, ?, ?, ?)`,
                 [roleId, routeId, permission, now]
@@ -462,13 +462,13 @@ router.delete("/delete-role/:id", async function (req, res) {
         const snapshot = await Query(
             `SELECT mrp_role_id, mrp_route_id, mrp_permission,
                     mrp_create_at, mrp_update_at
-             FROM master_role_permission
+             FROM master_role_permissions
              WHERE mrp_role_id = ?`,
             [id]
         );
 
         await Query(
-            `DELETE FROM master_role_permission WHERE mrp_role_id = ?`,
+            `DELETE FROM master_role_permissions WHERE mrp_role_id = ?`,
             [id]
         );
 
@@ -477,7 +477,7 @@ router.delete("/delete-role/:id", async function (req, res) {
         } catch (deleteErr) {
             for (const row of snapshot) {
                 await Query(
-                    `INSERT INTO master_role_permission
+                    `INSERT INTO master_role_permissions
                         (mrp_role_id, mrp_route_id, mrp_permission,
                          mrp_create_at, mrp_update_at)
                      VALUES (?, ?, ?, ?, ?)`,

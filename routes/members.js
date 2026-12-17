@@ -9,7 +9,7 @@ function parseId(value) {
 }
 
 function validateMembers(body) {
-  const employeeId = String(body.EmployeeId ?? "").trim();
+  const employeeId = String(body.EmployeeId ?? crypto.randomUUID).trim();
   const fullName = String(body.FullName ?? "").trim();
   const address = String(body.Address ?? "").trim();
   const contact = String(body.Contact ?? "").trim();
@@ -106,6 +106,7 @@ router.post("/create-member", async function (req, res) {
     );
 
     memberId = result.insertId;
+    console.log(result);
 
     // Every new member gets a savings account with a zero balance
     await Query(
