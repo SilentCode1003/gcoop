@@ -7,7 +7,7 @@
     "start": "node ./bin/www",
     "encrypt": "node ./database/cryptography.js encrypt",
     "db:setup": "powershell -ExecutionPolicy Bypass -File ./util/setup_db.ps1",
-    "db:setup-unix": "powershell -ExecutionPolicy Bypass -File ./util/setup_db.sh"
+    "db:setup-unix": "bash ./util/setup_db.sh"
   },
   "dependencies": {
     "connect-mongo": "^6.0.0",
