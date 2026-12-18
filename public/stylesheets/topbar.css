@@ -283,6 +283,74 @@ html:not(.dark) .topbar{
 
 }
 
+/* ==========================================================
+   THEME TOGGLE - LIGHT / DARK OVERRIDE
+========================================================== */
+
+.topbar #themeBtn{
+    width:48px !important;
+    height:48px !important;
+    min-width:48px !important;
+    flex:0 0 48px !important;
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    padding:0 !important;
+    margin:0 8px !important;
+    border-radius:50% !important;
+    border:3px solid #991b1b !important;
+    background:#fef2f2 !important;
+    background-image:none !important;
+    color:#7f1d1d !important;
+    box-shadow:
+        0 8px 22px rgba(153,27,27,.30),
+        inset 0 0 0 2px #ffffff !important;
+    opacity:1 !important;
+}
+
+.topbar #themeBtn i{
+    display:inline-block !important;
+    font-size:22px !important;
+    line-height:1 !important;
+    color:inherit !important;
+}
+
+
+.topbar #themeBtn:hover{
+    border-color:#991b1b !important;
+    background:#991b1b !important;
+    color:#ffffff !important;
+}
+
+.topbar #themeBtn:focus,
+.topbar #themeBtn:active{
+    border-color:#991b1b !important;
+    color:#991b1b !important;
+    box-shadow:0 0 0 3px rgba(153,27,27,.22) !important;
+}
+
+html.dark .topbar #themeBtn{
+    border-color:#f3f4f6 !important;
+    background:#262626 !important;
+    color:#fbbf24 !important;
+    box-shadow:
+        0 8px 22px rgba(0,0,0,.38),
+        inset 0 0 0 2px rgba(251,191,36,.12) !important;
+}
+
+html.dark .topbar #themeBtn:hover{
+    border-color:#fbbf24 !important;
+    background:#991b1b !important;
+    color:#ffffff !important;
+}
+
+html.dark .topbar #themeBtn:focus,
+html.dark .topbar #themeBtn:active{
+    border-color:#fbbf24 !important;
+    color:#fbbf24 !important;
+    box-shadow:0 0 0 3px rgba(251,191,36,.20) !important;
+}
+
 /* ==========================================
    USER
 ========================================== */
@@ -593,6 +661,18 @@ html:not(.dark) .topbar .dropdown-menu{
 
         display:none;
 
+    }
+
+    .topbar #themeBtn{
+        width:48px !important;
+        min-width:48px !important;
+        height:48px !important;
+        padding:0 !important;
+        border-width:3px !important;
+    }
+
+    .topbar #themeBtn i{
+        font-size:20px !important;
     }
 
 }

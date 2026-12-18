@@ -135,9 +135,11 @@ html:not(.dark) .sidebar .nav-item.active .nav-link{
     );
 
     color:#fff !important;
+    border:2px solid #7f1d1d;
 
     box-shadow:
-        0 12px 25px rgba(153,27,27,.22);
+        0 12px 25px rgba(153,27,27,.38),
+        inset 0 0 0 1px rgba(255,255,255,.35);
 
 }
 
@@ -322,18 +324,30 @@ html:not(.dark) .sidebar .nav-item.active i{
             var(--primary-hover)
         );
 
-    color:#fff!important;
+    color:#fff !important;
+    border:2px solid rgba(255,255,255,.35);
 
     box-shadow:
 
-        0 10px 25px rgba(153,27,27,.35);
+        0 12px 28px rgba(153,27,27,.48),
+        inset 0 0 0 1px rgba(255,255,255,.12);
+
+    transform:translateX(4px);
 
 }
 
 .sidebar .nav-item.active i{
 
-    color:#fff;
+    color:#fff !important;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));
 
+}
+
+.sidebar .nav-item.active .nav-link span,
+.sidebar .nav-item.active .nav-link img{
+    position:relative;
+    z-index:2;
+    filter:none;
 }
 
 /* Active indicator */
@@ -447,26 +461,64 @@ html:not(.dark) .sidebar .nav-item.active i{
 ====================================== */
 
 #sidebarToggle{
-
-    width:42px;
-    height:42px;
-
-    border:none;
-
+    width:48px;
+    height:48px;
+    display:inline-grid;
+    place-items:center;
+    margin:12px auto 18px;
+    border:3px solid #991b1b;
     border-radius:50%;
+    background:#fef2f2;
+    color:#991b1b;
+    box-shadow:
+        0 8px 22px rgba(153,27,27,.28),
+        inset 0 0 0 2px #ffffff;
+    cursor:pointer;
+    transition:all .25s ease;
+}
 
-    background:rgba(255,255,255,.08);
-
-    transition:.3s;
-
+#sidebarToggle::after{
+    display:block;
+    color:#991b1b !important;
+    font-size:20px !important;
+    line-height:1;
 }
 
 #sidebarToggle:hover{
+    border-color:#7f1d1d;
+    background:#991b1b;
+    color:#ffffff;
+    transform:scale(1.06);
+    box-shadow:0 12px 28px rgba(153,27,27,.38);
+}
 
-    background:var(--primary);
+#sidebarToggle:hover::after{
+    color:#ffffff !important;
+}
 
-    transform:rotate(180deg);
+html.dark #sidebarToggle{
+    border-color:#f3f4f6;
+    background:#262626;
+    color:#fbbf24;
+    box-shadow:
+        0 8px 22px rgba(0,0,0,.45),
+        inset 0 0 0 2px rgba(251,191,36,.14);
+}
 
+html.dark #sidebarToggle::after{
+    color:#fbbf24 !important;
+}
+
+html.dark #sidebarToggle:hover{
+    border-color:#fbbf24;
+    background:#991b1b;
+}
+
+.sidebar.toggled #sidebarToggle{
+    width:46px;
+    height:46px;
+    margin-left:auto;
+    margin-right:auto;
 }
 
 /* ======================================

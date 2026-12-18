@@ -99,6 +99,75 @@
         </div>
       </div>
 
+      <!-- Search and Filters -->
+      <section class="dash-filter-section" aria-label="Dashboard filters">
+        <div class="dash-filter-heading">
+          <div>
+            <i class="fas fa-filter"></i>
+            <span>Search and Filters</span>
+          </div>
+
+          <button type="button" id="btnClearDashboardFilters" class="dash-clear-filter">
+            <i class="fas fa-undo"></i>
+            Clear Filters
+          </button>
+        </div>
+
+        <div class="row">
+          <div class="col-xl-3 col-md-6 mb-3">
+            <label for="dashboardSearch">Search Pending Payments</label>
+            <div class="dash-input-group">
+              <i class="fas fa-search"></i>
+              <input
+                type="search"
+                id="dashboardSearch"
+                class="form-control"
+                placeholder="Member, loan no., or contact..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="col-xl-2 col-md-6 mb-3">
+            <label for="dashboardMember">Member</label>
+            <div class="dash-input-group">
+              <i class="fas fa-user"></i>
+              <select id="dashboardMember" class="form-control">
+                <option value="">All Members</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="col-xl-2 col-md-4 mb-3">
+            <label for="dashboardStatus">Payment Status</label>
+            <div class="dash-input-group">
+              <i class="fas fa-wallet"></i>
+              <select id="dashboardStatus" class="form-control">
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="overdue">Overdue</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="col-xl-2 col-md-4 mb-3">
+            <label for="dashboardStartDate">Due From</label>
+            <div class="dash-input-group">
+              <i class="fas fa-calendar-alt"></i>
+              <input type="date" id="dashboardStartDate" class="form-control" />
+            </div>
+          </div>
+
+          <div class="col-xl-3 col-md-4 mb-3">
+            <label for="dashboardEndDate">Due To</label>
+            <div class="dash-input-group">
+              <i class="fas fa-calendar-alt"></i>
+              <input type="date" id="dashboardEndDate" class="form-control" />
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Overdue -->
       <section class="dash-panel mb-4">
         <div class="panel-head">
@@ -133,6 +202,7 @@
               <tr>
                 <th>Member</th>
                 <th>Loan No.</th>
+                <th>Due Date</th>
                 <th class="text-right">Total Loan</th>
                 <th class="text-right">Paid</th>
                 <th class="col-progress">Progress</th>

@@ -188,6 +188,9 @@ router.get("/load-dashboard", async (req, res) => {
                     l.l_loan_code AS loanno,
 
                     l.l_total_due AS totalloan,
+                    DATE_FORMAT(l.l_due_date, '%Y-%m') AS monthKey,
+                    DATE_FORMAT(l.l_due_date, '%b %Y') AS dueMonth,
+                    DATE_FORMAT(l.l_due_date, '%Y-%m-%d') AS duedate,
 
                     COALESCE(
                         SUM(
@@ -232,7 +235,8 @@ router.get("/load-dashboard", async (req, res) => {
                     b.b_email,
                     l.l_loan_id,
                     l.l_loan_code,
-                    l.l_total_due
+                    l.l_total_due,
+                    l.l_due_date
 
                 HAVING balance > 0
 
@@ -284,6 +288,9 @@ router.get("/load-dashboard", async (req, res) => {
                 employeeid: row.contact,
                 contact: row.contact,
                 loanno: row.loanno,
+                monthKey: row.monthKey || "",
+                dueMonth: row.dueMonth || "No due date",
+                duedate: row.duedate || "",
                 totalloan: Number(row.totalloan || 0),
                 totalpaid: Number(row.totalpaid || 0),
                 balance: Number(row.balance || 0)

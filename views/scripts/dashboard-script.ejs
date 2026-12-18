@@ -7,6 +7,25 @@ $(function () {
         $("#lastUpdated").text("Unable to load the latest figures.");
     });
 
+    $("#dashboardSearch, #dashboardMember, #dashboardStatus, #dashboardStartDate, #dashboardEndDate")
+        .on("input change", function () {
+            if (window.lastDashboardData) {
+                applyDashboardFilters(window.lastDashboardData);
+            }
+        });
+
+    $("#btnClearDashboardFilters").on("click", function () {
+        $("#dashboardSearch").val("");
+        $("#dashboardMember").val("");
+        $("#dashboardStatus").val("");
+        $("#dashboardStartDate").val("");
+        $("#dashboardEndDate").val("");
+
+        if (window.lastDashboardData) {
+            applyDashboardFilters(window.lastDashboardData);
+        }
+    });
+
     // Redraw charts with the right colors when the theme is toggled
     new MutationObserver(function () {
         if (window.lastDashboardData) drawCharts(window.lastDashboardData);
@@ -299,8 +318,8 @@ function renderBalanceMembers(rows) {
     if (!rows.length) {
         $body.html(`
             <tr>
-                <td colspan="6" class="table-empty">
-                    No members have a remaining balance.
+                <td colspan="7" class="table-empty">
+                    No members match the selected filters.
                 </td>
             </tr>
         `);
@@ -317,6 +336,7 @@ function renderBalanceMembers(rows) {
             <tr>
                 <td>${memberCell(row)}</td>
                 <td>${escapeHTML(row.loanno)}</td>
+                <td>${escapeHTML(row.duedate ? formatDate(row.duedate) : "-")}</td>
                 <td class="text-right">${money(loan)}</td>
                 <td class="text-right">${money(paid)}</td>
                 <td class="col-progress">
@@ -353,6 +373,111 @@ function renderKpis(dashboard) {
     $("#kpiOverdueNote").text(plural(overdue.length, "member"));
 }
 
+function populateDashboardMembers(dashboard) {
+    const names = new Map();
+
+    [...(dashboard.balanceMembers || []), ...(dashboard.overdueMembers || [])]
+        .forEach(function (row) {
+            if (row.fullname) names.set(row.fullname, row.fullname);
+        });
+
+    const $select = $("#dashboardMember");
+    const selected = $select.val() || "";
+    $select.empty().append('<option value="">All Members</option>');
+
+    Array.from(names.keys())
+        .sort(function (a, b) {
+            return a.localeCompare(b);
+        })
+        .forEach(function (name) {
+            $select.append(
+                `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`
+            );
+        });
+
+    if (selected && names.has(selected)) {
+        $select.val(selected);
+    }
+}
+
+function dashboardFilterValues() {
+    return {
+        search: ($("#dashboardSearch").val() || "").trim().toLowerCase(),
+        member: ($("#dashboardMember").val() || "").trim(),
+        status: ($("#dashboardStatus").val() || "").trim(),
+        startDate: $("#dashboardStartDate").val() || "",
+        endDate: $("#dashboardEndDate").val() || ""
+    };
+}
+
+function matchesDashboardRow(row, filters) {
+    const text = [
+        row.fullname,
+        row.employeeid,
+        row.contact,
+        row.loanno
+    ].join(" ").toLowerCase();
+
+    if (filters.search && !text.includes(filters.search)) return false;
+    if (filters.member && row.fullname !== filters.member) return false;
+
+    const dueDate = String(row.duedate || "");
+
+    if (filters.startDate || filters.endDate) {
+        if (!dueDate) return false;
+        if (filters.startDate && dueDate < filters.startDate) return false;
+        if (filters.endDate && dueDate > filters.endDate) return false;
+    }
+
+    if (
+        filters.startDate &&
+        filters.endDate &&
+        filters.startDate > filters.endDate
+    ) {
+        return false;
+    }
+
+    return true;
+}
+
+function applyDashboardFilters(dashboard) {
+    const filters = dashboardFilterValues();
+    const now = new Date();
+    const today =
+        String(now.getFullYear()) + "-" +
+        String(now.getMonth() + 1).padStart(2, "0") + "-" +
+        String(now.getDate()).padStart(2, "0");
+
+    let overdue = (dashboard.overdueMembers || []).filter(function (row) {
+        if (!matchesDashboardRow(row, filters)) return false;
+        if (filters.status === "pending") return false;
+        return filters.status !== "overdue" || toNumber(row.amountdue) > 0;
+    });
+
+    let balances = (dashboard.balanceMembers || []).filter(function (row) {
+        if (!matchesDashboardRow(row, filters)) return false;
+
+        if (filters.status === "overdue") {
+            return !!row.duedate && row.duedate < today;
+        }
+        if (filters.status === "pending") {
+            return !row.duedate || row.duedate >= today;
+        }
+        return true;
+    });
+
+    renderOverdueMembers(overdue);
+    renderBalanceMembers(balances);
+
+    const balance = balances.reduce((sum, r) => sum + toNumber(r.balance), 0);
+    const due = overdue.reduce((sum, r) => sum + toNumber(r.amountdue), 0);
+
+    $("#kpiBalance").text(money(balance));
+    $("#kpiBalanceNote").text(plural(balances.length, "member"));
+    $("#kpiOverdue").text(money(due));
+    $("#kpiOverdueNote").text(plural(overdue.length, "member"));
+}
+
 // ==========================
 // LOAD DASHBOARD
 // ==========================
@@ -365,10 +490,23 @@ async function loadDashboard() {
 
         renderKpis(dashboard);
         drawCharts(dashboard);
-        renderOverdueMembers(dashboard.overdueMembers || []);
-        renderBalanceMembers(dashboard.balanceMembers || []);
+        populateDashboardMembers(dashboard);
 
         window.lastDashboardData = dashboard;
+
+        const hasActiveFilters =
+            ($("#dashboardSearch").val() || "").trim() ||
+            ($("#dashboardMember").val() || "").trim() ||
+            ($("#dashboardStatus").val() || "").trim() ||
+            $("#dashboardStartDate").val() ||
+            $("#dashboardEndDate").val();
+
+        if (hasActiveFilters) {
+            applyDashboardFilters(dashboard);
+        } else {
+            renderOverdueMembers(dashboard.overdueMembers || []);
+            renderBalanceMembers(dashboard.balanceMembers || []);
+        }
 
         $("#lastUpdated").text(
             "Updated " + new Date().toLocaleTimeString("en-PH", {
