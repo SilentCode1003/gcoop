@@ -20,6 +20,7 @@ var profileRouter = require('./routes/profile')
 var settingsRouter = require('./routes/settings')
 var memberSavingsRouter = require('./routes/member-savings')
 var savingsLedgerRouter = require('./routes/savings-ledger')
+var loanLedgerRouter = require('./routes/loanledger')
 
 
 
@@ -53,7 +54,7 @@ app.use('/profile', profileRouter)
 app.use('/settings', settingsRouter)
 app.use('/member-savings', memberSavingsRouter)
 app.use('/savings-ledger', savingsLedgerRouter)
-
+app.use('/loan-ledger', loanLedgerRouter)
 // // catch 404 and forward to error handler
 // app.use(function(req, res, next) {
 //   next(createError(404));
