@@ -435,32 +435,35 @@
         : "All transactions";
 
       const confirmation = await Swal.fire({
-        icon: "warning",
+        icon: false,
         title: "Generate Loan Ledger Report?",
+        customClass: {
+          popup: "ledger-report-popup",
+          title: "ledger-report-title",
+          htmlContainer: "ledger-report-container",
+          actions: "ledger-report-actions",
+          confirmButton: "ledger-report-confirm",
+          cancelButton: "ledger-report-cancel",
+        },
         html: `
-                <div style="text-align:left; font-size:13px; line-height:1.8;">
-                    <p>
+                <div class="ledger-report-icon" aria-hidden="true">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                </div>
+                <div class="ledger-report-content ledger-confirm-content">
+                    <p class="ledger-report-description">
                         You are about to generate a PDF report
                         containing <strong>${transactions.length}</strong>
                         transaction(s).
                     </p>
 
-                    <div style="
-                        padding:12px;
-                        border-radius:9px;
-                        background:rgba(167,25,32,.08);
-                        border-left:4px solid #a71920;
-                        margin-top:12px;
-                    ">
-                        <strong style="color:#a71920;">
-                            Applied filters
-                        </strong>
-                        <div style="margin-top:5px;">
+                    <div class="ledger-filter-summary">
+                        <strong><i class="fas fa-sliders-h"></i> Applied filters</strong>
+                        <div>
                             ${escapeHTML(filterSummary)}
                         </div>
                     </div>
 
-                    <p style="margin-top:12px; color:#888;">
+                    <p class="ledger-confirm-note">
                         Please verify the selected filters before
                         generating the official report.
                     </p>

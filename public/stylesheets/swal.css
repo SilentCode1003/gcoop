@@ -314,6 +314,230 @@ html:not(.dark) .swal2-toast{
 }
 
 /* ==========================
+   LEDGER REPORT DIALOG
+========================== */
+
+.ledger-report-popup{
+    width:min(680px, calc(100vw - 28px)) !important;
+    max-width:680px !important;
+    padding:24px 28px 28px !important;
+}
+
+.ledger-report-title{
+    padding:0 36px !important;
+    text-align:center;
+}
+
+.ledger-report-icon{
+    width:72px;
+    height:72px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin:0 auto 12px;
+    border:3px solid #a71920;
+    border-radius:18px;
+    background:linear-gradient(145deg, #fff7f7, #f4dede);
+    color:#a71920;
+    box-shadow:
+        0 10px 24px rgba(167,25,32,.18),
+        inset 0 0 0 5px rgba(255,255,255,.75);
+    font-size:30px;
+    transform:perspective(300px) rotateY(-4deg);
+}
+
+.ledger-report-icon i{
+    filter:drop-shadow(0 2px 2px rgba(167,25,32,.18));
+}
+
+.ledger-report-container{
+    margin:12px 0 0 !important;
+}
+
+.ledger-report-content{
+    text-align:left;
+}
+
+.ledger-report-description{
+    margin:0 0 14px;
+    color:var(--text-secondary);
+    font-size:14px;
+    text-align:left;
+}
+
+.ledger-range-presets{
+    display:grid;
+    grid-template-columns:repeat(6, minmax(0, 1fr));
+    gap:8px;
+    margin-bottom:16px;
+}
+
+.ledger-range-presets .range-preset{
+    min-height:40px;
+    padding:8px 6px;
+    border:1px solid var(--border);
+    border-radius:9px;
+    background:var(--glass);
+    color:var(--text);
+    font-size:12px;
+    font-weight:800;
+    white-space:nowrap;
+    cursor:pointer;
+    transition:all .18s ease;
+}
+
+.ledger-range-presets .range-preset:hover,
+.ledger-range-presets .range-preset.active{
+    border-color:var(--primary);
+    background:var(--primary);
+    color:#fff;
+    transform:translateY(-1px);
+}
+
+.ledger-date-grid{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:12px;
+}
+
+.ledger-date-field label{
+    display:block;
+    margin:0 0 6px;
+    color:var(--text);
+    font-size:13px;
+    font-weight:800;
+}
+
+.ledger-date-field .form-control{
+    width:100%;
+    height:46px;
+    padding:8px 12px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--input);
+    color:var(--text);
+}
+
+.ledger-date-field .form-control:focus{
+    border-color:var(--primary);
+    box-shadow:0 0 0 3px rgba(153,27,27,.14);
+}
+
+.ledger-date-note{
+    display:block;
+    margin-top:7px;
+    color:var(--text-muted);
+    font-size:12px;
+}
+
+.ledger-filter-summary{
+    margin-top:14px;
+    padding:12px 14px;
+    border:1px solid rgba(167,25,32,.18);
+    border-left:4px solid #a71920;
+    border-radius:10px;
+    background:rgba(167,25,32,.07);
+    color:var(--text);
+}
+
+.ledger-filter-summary strong{
+    display:block;
+    margin-bottom:4px;
+    color:#a71920;
+    font-size:13px;
+}
+
+.ledger-filter-summary strong i{
+    margin-right:5px;
+}
+
+.ledger-filter-summary div{
+    font-size:13px;
+    line-height:1.55;
+}
+
+.ledger-confirm-note{
+    margin:12px 0 0;
+    color:var(--text-muted);
+    font-size:12px;
+}
+
+.ledger-report-actions{
+    width:100%;
+    justify-content:flex-end !important;
+    margin-top:20px !important;
+}
+
+.ledger-report-confirm,
+.ledger-report-cancel{
+    min-width:140px;
+}
+
+.ledger-report-confirm{
+    background:#a71920 !important;
+}
+
+.ledger-report-confirm:hover{
+    background:#86151b !important;
+}
+
+html.dark .ledger-report-popup{
+    background:rgba(18,18,18,.96) !important;
+    border-color:rgba(255,255,255,.10) !important;
+}
+
+html.dark .ledger-report-icon{
+    border-color:#f4636a;
+    background:linear-gradient(145deg, #342426, #1e1718);
+    color:#f4636a;
+    box-shadow:
+        0 10px 24px rgba(0,0,0,.38),
+        inset 0 0 0 5px rgba(255,255,255,.04);
+}
+
+html.dark .ledger-range-presets .range-preset{
+    background:rgba(255,255,255,.05);
+}
+
+html.dark .ledger-filter-summary{
+    background:rgba(167,25,32,.16);
+    border-color:rgba(245,99,106,.25);
+}
+
+html.dark .ledger-filter-summary strong{
+    color:#f4636a;
+}
+
+@media (max-width:576px){
+    .ledger-report-popup{
+        width:calc(100vw - 20px) !important;
+        padding:18px 16px 20px !important;
+    }
+
+    .ledger-range-presets{
+        grid-template-columns:repeat(2, minmax(0, 1fr));
+    }
+
+    .ledger-range-presets .range-preset{
+        white-space:normal;
+    }
+
+    .ledger-date-grid{
+        grid-template-columns:1fr;
+    }
+
+    .ledger-report-actions{
+        flex-direction:column-reverse;
+    }
+
+    .ledger-report-confirm,
+    .ledger-report-cancel{
+        width:100%;
+        margin:0 !important;
+    }
+}
+
+/* ==========================
    Animation
 ========================== */
 

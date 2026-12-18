@@ -427,47 +427,52 @@
         : "None (all members and types)";
 
       const picked = await Swal.fire({
-        icon: "question",
+        icon: false,
         title: "Generate Savings Ledger Report",
+        customClass: {
+          popup: "ledger-report-popup",
+          title: "ledger-report-title",
+          htmlContainer: "ledger-report-container",
+          actions: "ledger-report-actions",
+          confirmButton: "ledger-report-confirm",
+          cancelButton: "ledger-report-cancel",
+        },
         html: `
-          <div style="text-align:left; font-size:13px; line-height:1.6;">
-            <p style="margin-bottom:10px;">
+          <div class="ledger-report-icon" aria-hidden="true">
+            <i class="fas fa-book-open"></i>
+          </div>
+          <div class="ledger-report-content">
+            <p class="ledger-report-description">
               Choose the date range to include in the PDF report.
             </p>
 
-            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="today">Today</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="week">Last 7 days</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="month">This month</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="lastmonth">Last month</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="year">This year</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary range-preset" data-range="all">All dates</button>
+            <div class="ledger-range-presets" aria-label="Date range presets">
+              <button type="button" class="range-preset" data-range="today">Today</button>
+              <button type="button" class="range-preset" data-range="week">Last 7 days</button>
+              <button type="button" class="range-preset" data-range="month">This month</button>
+              <button type="button" class="range-preset" data-range="lastmonth">Last month</button>
+              <button type="button" class="range-preset" data-range="year">This year</button>
+              <button type="button" class="range-preset" data-range="all">All dates</button>
             </div>
 
-            <div style="display:flex; gap:10px;">
-              <div style="flex:1;">
-                <label for="reportFrom" style="font-weight:600; margin-bottom:4px;">Start Date</label>
+            <div class="ledger-date-grid">
+              <div class="ledger-date-field">
+                <label for="reportFrom">Start Date</label>
                 <input type="date" id="reportFrom" class="form-control" value="${escapeHTML(filters.from)}">
               </div>
-              <div style="flex:1;">
-                <label for="reportTo" style="font-weight:600; margin-bottom:4px;">End Date</label>
+              <div class="ledger-date-field">
+                <label for="reportTo">End Date</label>
                 <input type="date" id="reportTo" class="form-control" value="${escapeHTML(filters.to)}">
               </div>
             </div>
 
-            <small class="text-muted d-block mt-1">
+            <small class="ledger-date-note">
               Leave both blank to include all dates.
             </small>
 
-            <div style="
-              padding:10px 12px;
-              border-radius:9px;
-              background:rgba(167,25,32,.08);
-              border-left:4px solid #a71920;
-              margin-top:14px;
-            ">
-              <strong style="color:#a71920;">Other filters applied</strong>
-              <div style="margin-top:4px;">${escapeHTML(otherSummary)}</div>
+            <div class="ledger-filter-summary">
+              <strong><i class="fas fa-sliders-h"></i> Other filters applied</strong>
+              <div>${escapeHTML(otherSummary)}</div>
             </div>
           </div>
         `,
@@ -484,6 +489,11 @@
 
           popup.querySelectorAll(".range-preset").forEach(function (btn) {
             btn.addEventListener("click", function () {
+              popup.querySelectorAll(".range-preset").forEach(function (preset) {
+                preset.classList.remove("active");
+              });
+              btn.classList.add("active");
+
               const now = new Date();
               let from = "";
               let to = "";
