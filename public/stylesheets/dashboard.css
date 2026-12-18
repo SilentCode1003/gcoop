@@ -193,6 +193,7 @@ body.dark .coop-dash {
   justify-content: space-between;
   gap: .75rem;
   padding: 1.1rem 1.4rem;
+  flex-wrap: wrap;
 }
 
 .coop-dash .panel-title {
@@ -210,6 +211,173 @@ body.dark .coop-dash {
 .coop-dash .panel-hint {
   font-size: .78rem;
   color: var(--muted);
+}
+
+.coop-dash .dash-filter-section {
+  padding: 1.1rem 1.25rem .25rem;
+  margin: 0 0 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.coop-dash .dash-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+
+.coop-dash .dash-filter-heading > div {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.coop-dash .dash-filter-heading i {
+  margin-right: .45rem;
+  color: var(--brand);
+}
+
+.coop-dash .dash-clear-filter {
+  min-height: 38px;
+  padding: .45rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+
+.coop-dash .dash-clear-filter i {
+  margin-right: .25rem;
+  color: var(--danger);
+}
+
+.coop-dash .dash-clear-filter:hover {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+
+.coop-dash .dash-clear-filter:hover i {
+  color: #fff;
+}
+
+.coop-dash .dash-filter-section label {
+  display: block;
+  margin-bottom: .45rem;
+  color: var(--ink);
+  font-size: .76rem;
+  font-weight: 800;
+}
+
+.coop-dash .dash-input-group {
+  position: relative;
+}
+
+.coop-dash .dash-input-group > i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  z-index: 2;
+  transform: translateY(-50%);
+  color: var(--brand);
+  pointer-events: none;
+  font-size: .82rem;
+}
+
+.coop-dash .dash-input-group .form-control {
+  width: 100%;
+  height: 42px;
+  padding: 8px 12px 8px 35px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+  font-size: .82rem;
+}
+
+.coop-dash .dash-input-group .form-control:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+  outline: 0;
+}
+
+.coop-dash .dash-input-group .form-control::placeholder {
+  color: var(--muted);
+  opacity: .85;
+}
+
+.coop-dash .dash-input-group select {
+  cursor: pointer;
+}
+
+.coop-dash .balance-filter {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+
+.coop-dash .balance-filter label {
+  margin: 0;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.coop-dash .dash-filter-select {
+  height: 38px;
+  min-width: 150px;
+  padding: 0 2rem 0 .75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink) 50%),
+    linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 16px,
+    calc(100% - 11px) 16px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 700;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  color-scheme: light;
+  cursor: pointer;
+}
+
+.coop-dash .dash-filter-select option {
+  background: #ffffff;
+  color: #1f1a19;
+}
+
+body.dark .coop-dash .dash-filter-select {
+  color-scheme: dark;
+  background-color: #131010;
+  color: #f5f0ef;
+  border-color: rgba(255, 255, 255, .12);
+}
+
+body.dark .coop-dash .dash-filter-select option {
+  background: #131010;
+  color: #f5f0ef;
+}
+
+.coop-dash .dash-filter-select:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
 .coop-dash .panel-body {
@@ -330,14 +498,227 @@ body.dark .coop-dash {
 
 /* ---------- Responsive ---------- */
 
+@media (max-width: 991.98px) {
+  .coop-dash .dash-content {
+    padding: 1.25rem;
+  }
+
+  .coop-dash .stat {
+    padding: 1rem;
+  }
+
+  .coop-dash .stat-value {
+    font-size: 1.28rem;
+  }
+
+  .coop-dash .chart-box {
+    height: 260px;
+  }
+
+  .coop-dash .panel-head {
+    align-items: flex-start;
+  }
+
+  .coop-dash .balance-filter {
+    flex-wrap: wrap;
+  }
+
+  .coop-dash .dash-table th,
+  .coop-dash .dash-table td {
+    padding-left: 1.1rem;
+    padding-right: 1.1rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .coop-dash .dash-banner {
+    min-height: 72px;
+    padding: 1rem 1.25rem;
+  }
+
+  .coop-dash .banner-title h1 {
+    font-size: 1.18rem;
+  }
+
+  .coop-dash .banner-btn {
+    width: 46px;
+    height: 46px;
+  }
+
+  .coop-dash .dash-content {
+    padding: 1rem;
+  }
+
+  .coop-dash .stat {
+    min-height: 88px;
+  }
+
+  .coop-dash .stat-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .coop-dash .panel-head {
+    width: 100%;
+  }
+
+  .coop-dash .panel-hint {
+    width: 100%;
+  }
+
+  .coop-dash .balance-filter {
+    width: 100%;
+  }
+
+  .coop-dash .dash-filter-section {
+    padding: 1rem 1rem .15rem;
+  }
+
+  .coop-dash .dash-filter-select {
+    flex: 1 1 180px;
+  }
+
+  .coop-dash .count-pill {
+    white-space: nowrap;
+  }
+
+  .coop-dash .chart-box {
+    height: 230px;
+  }
+
+  .coop-dash .dash-table {
+    min-width: 720px;
+  }
+
+  #overdueTable {
+    min-width: 620px;
+  }
+}
+
 @media (max-width: 575.98px) {
+  .coop-dash {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .coop-dash .dash-shell {
+    border-radius: 12px;
+  }
+
   .coop-dash .dash-banner,
-  .coop-dash .dash-content { padding-left: 1rem; padding-right: 1rem; }
+  .coop-dash .dash-content {
+    padding-left: .85rem;
+    padding-right: .85rem;
+  }
+
+  .coop-dash .dash-banner {
+    gap: .65rem;
+  }
+
+  .coop-dash .banner-title {
+    min-width: 0;
+    gap: .65rem;
+  }
+
+  .coop-dash .banner-title > i {
+    display: none;
+  }
+
+  .coop-dash .banner-title small {
+    max-width: 210px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .coop-dash .banner-btn {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .coop-dash .stat-value {
+    font-size: 1.15rem;
+  }
+
+  .coop-dash .stat-note {
+    white-space: normal;
+  }
 
   .coop-dash .dash-table th,
   .coop-dash .dash-table td,
   .coop-dash .panel-head,
-  .coop-dash .panel-body { padding-left: 1rem; padding-right: 1rem; }
+  .coop-dash .panel-body {
+    padding-left: .85rem;
+    padding-right: .85rem;
+  }
+
+  .coop-dash .panel-title {
+    font-size: .96rem;
+  }
+
+  .coop-dash .dash-filter-heading {
+    align-items: flex-start;
+  }
+
+  .coop-dash .dash-clear-filter {
+    min-height: 36px;
+  }
+
+  .coop-dash .balance-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .coop-dash .balance-filter label {
+    grid-column: 1 / -1;
+  }
+
+  .coop-dash .dash-filter-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .coop-dash .count-pill {
+    min-height: 38px;
+  }
+
+  .coop-dash .chart-box {
+    height: 210px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .coop-dash .stat {
+    gap: .65rem;
+  }
+
+  .coop-dash .stat-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .coop-dash .stat-value {
+    font-size: 1.05rem;
+  }
+
+  .coop-dash .balance-filter {
+    grid-template-columns: 1fr;
+  }
+
+  .coop-dash .balance-filter .count-pill {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 420px) {
+  .coop-dash .dash-filter-heading {
+    flex-direction: column;
+  }
+
+  .coop-dash .dash-clear-filter {
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
