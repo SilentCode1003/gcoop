@@ -14,6 +14,7 @@ const { Query } = require("../database/config/db.js");
  * Bulk upload:
  *   GET  /template     -> Excel template pre-filled with every member
  *   POST /bulk-upload  -> validates the whole file, then records every row
+ *                         (all-or-nothing; unknown names become new members)
  *
  * Install the extra packages once:  npm install exceljs multer
  */
@@ -28,9 +29,17 @@ const allowedTypes = [
 ];
 
 const MAX_BULK_ROWS = 1000;
-const SPARE_ROWS = 20; // empty rows under the member list for extra transactions
+const DEFAULT_ADDRESS = "N/A";
+const DEFAULT_CONTACT = "N/A";
+
+const TOTAL_LABELS = ["TOTAL CREDITS (+)", "TOTAL DEBITS (-)", "NET TOTAL"];
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
+
+const normName = (s) =>
+    String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+const placeholders = (list) => list.map(() => "?").join(",");
 
 function getSignedAmount(type, amount) {
     switch (type) {
@@ -79,35 +88,36 @@ function validateTransaction(body) {
 }
 
 // Format: P + YYYYMM + - + 4 digits  (e.g. P202611-0001)
-async function generateReferenceNo() {
-    const now = new Date();
-    const prefix =
+function referencePrefix(date) {
+    return (
         "P" +
-        now.getFullYear() +
-        String(now.getMonth() + 1).padStart(2, "0") +
-        "-";
+        date.getFullYear() +
+        String(date.getMonth() + 1).padStart(2, "0") +
+        "-"
+    );
+}
 
+// Highest sequence already used this month (length-aware, so 10000 > 9999)
+async function lastSequence(prefix) {
     const rows = await Query(
         `SELECT sl_reference_no
          FROM savings_ledger
          WHERE sl_reference_no LIKE ?
-         ORDER BY sl_reference_no DESC
+         ORDER BY LENGTH(sl_reference_no) DESC, sl_reference_no DESC
          LIMIT 1`,
         [prefix + "%"]
     );
 
-    let next = 1;
+    if (!rows.length) return 0;
 
-    if (rows.length) {
-        const last = parseInt(
-            String(rows[0].sl_reference_no).split("-")[1],
-            10
-        );
+    const last = parseInt(String(rows[0].sl_reference_no).split("-")[1], 10);
 
-        if (Number.isInteger(last)) {
-            next = last + 1;
-        }
-    }
+    return Number.isInteger(last) ? last : 0;
+}
+
+async function generateReferenceNo() {
+    const prefix = referencePrefix(new Date());
+    const next = (await lastSequence(prefix)) + 1;
 
     return prefix + String(next).padStart(4, "0");
 }
@@ -176,66 +186,6 @@ async function getCreatedBy(req) {
     );
 
     return user.length ? createdBy : null;
-}
-
-// Records one transaction (balance + ledger entry). Used by the bulk upload.
-async function applyTransaction(entry) {
-    if ((await getBalance(entry.memberId)) === null) {
-        await Query(
-            `INSERT INTO member_savings (
-                ms_id, ms_member_id, ms_current_balance, ms_update_at
-             ) VALUES (?, ?, 0, ?)`,
-            [crypto.randomUUID(), entry.memberId, new Date()]
-        );
-    }
-
-    const signed = getSignedAmount(entry.type, entry.amount);
-
-    const update = await Query(
-        `UPDATE member_savings
-         SET ms_current_balance = ms_current_balance + ?,
-             ms_update_at = ?
-         WHERE ms_member_id = ?
-           AND ms_current_balance + ? >= 0`,
-        [signed, new Date(), entry.memberId, signed]
-    );
-
-    if (!update.affectedRows) {
-        const error = new Error("Insufficient balance.");
-        error.code = "INSUFFICIENT";
-        throw error;
-    }
-
-    try {
-        const balanceAfter = round2(await getBalance(entry.memberId));
-
-        const referenceNo = await insertLedger({
-            memberId: entry.memberId,
-            type: entry.type,
-            amount: entry.amount,
-            balanceAfter,
-            description: entry.description,
-            createdBy: entry.createdBy,
-            createdAt: entry.createdAt
-        });
-
-        return { referenceNo, balanceAfter };
-    } catch (err) {
-        // Undo the balance change if the ledger entry couldn't be saved
-        try {
-            await Query(
-                `UPDATE member_savings
-                 SET ms_current_balance = ms_current_balance - ?,
-                     ms_update_at = ?
-                 WHERE ms_member_id = ?`,
-                [signed, new Date(), entry.memberId]
-            );
-        } catch (rollbackErr) {
-            console.error("Bulk rollback:", rollbackErr);
-        }
-
-        throw err;
-    }
 }
 
 // ==========================
@@ -395,7 +345,9 @@ router.get("/history/:memberId", async function (req, res) {
                 sl_create_date      AS createdAt
              FROM savings_ledger
              WHERE sl_savings_id = ?
-             ORDER BY sl_create_date DESC, sl_reference_no DESC`,
+             ORDER BY sl_create_date DESC,
+                      LENGTH(sl_reference_no) DESC,
+                      sl_reference_no DESC`,
             [memberId]
         );
 
@@ -420,7 +372,9 @@ router.get("/history/:memberId", async function (req, res) {
 
 // ==========================
 // EXCEL TEMPLATE
-// (one row per member, ready to fill in)
+// - one row per member, plain white rows to keep typing under them
+// - totals live in row 1 (always visible) and read whole columns,
+//   so any row added anywhere is counted automatically
 // ==========================
 
 router.get("/template", async function (req, res) {
@@ -448,7 +402,14 @@ router.get("/template", async function (req, res) {
             { header: "Member Name", key: "memberName", width: 34 },
             { header: "Transaction Type", key: "type", width: 22 },
             { header: "Amount", key: "amount", width: 16 },
-            { header: "Description", key: "description", width: 42 }
+            { header: "Description", key: "description", width: 42 },
+            { width: 3 },  // F: spacer
+            { width: 22 }, // G: total credits label
+            { width: 16 }, // H: total credits value
+            { width: 22 }, // I: total debits label
+            { width: 16 }, // J: total debits value
+            { width: 14 }, // K: net total label
+            { width: 16 }  // L: net total value
         ];
 
         // Keep Employee ID as text so values like 001 are not changed by Excel
@@ -458,7 +419,10 @@ router.get("/template", async function (req, res) {
         const header = sheet.getRow(1);
         header.height = 24;
 
-        header.eachCell(function (cell) {
+        // Style only the five table headers (A-E)
+        for (let c = 1; c <= 5; c++) {
+            const cell = header.getCell(c);
+
             cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
             cell.fill = {
                 type: "pattern",
@@ -466,8 +430,9 @@ router.get("/template", async function (req, res) {
                 fgColor: { argb: "FFA71920" }
             };
             cell.alignment = { vertical: "middle", horizontal: "left" };
-        });
+        }
 
+        // Existing members: reference columns in light grey, everything else white
         members.forEach(function (member) {
             const row = sheet.addRow({
                 employeeId: String(member.employeeId ?? ""),
@@ -484,10 +449,15 @@ router.get("/template", async function (req, res) {
             });
         });
 
-        // Dropdown + amount rules, with spare rows for extra transactions
-        const lastRow = members.length + 1 + SPARE_ROWS;
+        /* ---------- RULES FOR ROWS (existing and still-empty) ---------- */
 
-        for (let r = 2; r <= lastRow; r++) {
+        // Applied well past the member list so new rows get them too,
+        // without painting any colour on the empty rows.
+        const lastRule = members.length + 1 + MAX_BULK_ROWS;
+
+        for (let r = 2; r <= lastRule; r++) {
+            sheet.getCell("A" + r).numFmt = "@";
+
             sheet.getCell("C" + r).dataValidation = {
                 type: "list",
                 allowBlank: true,
@@ -510,27 +480,21 @@ router.get("/template", async function (req, res) {
             sheet.getCell("D" + r).numFmt = "#,##0.00";
         }
 
-        /* ---------- TOTALS (calculated from the transactions above) ---------- */
+        /* ---------- TOTALS (row 1, whole-column formulas) ---------- */
 
         const sumTypes = function (types) {
             return types
                 .map(function (type) {
-                    return (
-                        'SUMIF($C$2:$C$' + lastRow + ',"' + type + '",' +
-                        "$D$2:$D$" + lastRow + ")"
-                    );
+                    return 'SUMIF($C:$C,"' + type + '",$D:$D)';
                 })
                 .join("+");
         };
 
-        const creditsRow = lastRow + 2;
-        const debitsRow = lastRow + 3;
-        const netRow = lastRow + 4;
-
         const totals = [
             {
-                row: creditsRow,
-                label: "TOTAL CREDITS (+)",
+                labelCell: "G1",
+                valueCell: "H1",
+                label: TOTAL_LABELS[0],
                 formula: sumTypes([
                     "DEPOSIT",
                     "INTEREST_PAYOUT",
@@ -540,47 +504,43 @@ router.get("/template", async function (req, res) {
                 color: "FF16834A"
             },
             {
-                row: debitsRow,
-                label: "TOTAL DEBITS (-)",
+                labelCell: "I1",
+                valueCell: "J1",
+                label: TOTAL_LABELS[1],
                 formula: sumTypes(["WITHDRAWAL", "PENALTY"]),
                 color: "FFC9363E"
             },
             {
-                row: netRow,
-                label: "NET TOTAL",
-                formula: "D" + creditsRow + "-D" + debitsRow,
+                labelCell: "K1",
+                valueCell: "L1",
+                label: TOTAL_LABELS[2],
+                formula: "H1-J1",
                 color: "FF202020"
             }
         ];
 
         totals.forEach(function (item) {
-            const label = sheet.getCell("B" + item.row);
-            const value = sheet.getCell("D" + item.row);
+            const label = sheet.getCell(item.labelCell);
+            const value = sheet.getCell(item.valueCell);
 
             label.value = item.label;
-            label.font = { bold: true, color: { argb: item.color } };
-            label.alignment = { horizontal: "right" };
+            label.font = { bold: true, size: 9, color: { argb: "FFFFFFFF" } };
+            label.fill = {
+                type: "pattern",
+                pattern: "solid",
+                fgColor: { argb: item.color }
+            };
+            label.alignment = { vertical: "middle", horizontal: "center" };
 
             value.value = { formula: item.formula, result: 0 };
             value.numFmt = "#,##0.00";
             value.font = { bold: true, size: 12, color: { argb: item.color } };
-            value.alignment = { horizontal: "right" };
-
-            ["A", "B", "C", "D", "E"].forEach(function (col) {
-                const cell = sheet.getCell(col + item.row);
-
-                cell.fill = {
-                    type: "pattern",
-                    pattern: "solid",
-                    fgColor: { argb: "FFF3F4F3" }
-                };
-
-                if (item.row === creditsRow) {
-                    cell.border = {
-                        top: { style: "medium", color: { argb: "FFA71920" } }
-                    };
-                }
-            });
+            value.fill = {
+                type: "pattern",
+                pattern: "solid",
+                fgColor: { argb: "FFF3F4F3" }
+            };
+            value.alignment = { vertical: "middle", horizontal: "right" };
         });
 
         /* ---------- INSTRUCTIONS SHEET ---------- */
@@ -591,18 +551,20 @@ router.get("/template", async function (req, res) {
         const lines = [
             ["HOW TO USE THIS TEMPLATE", true],
             ["", false],
-            ["1. Every member is already listed in the Transactions sheet.", false],
+            ["1. Every existing member is already listed in the Transactions sheet.", false],
             ["2. For each transaction, choose a Transaction Type from the dropdown and enter the Amount.", false],
             ["3. Description is optional. If left blank it is saved as \"Bulk upload\".", false],
             ["4. Rows where Transaction Type and Amount are both blank are skipped.", false],
-            ["5. To add more than one transaction for the same member, copy the Employee ID into one of the empty rows under the member list (insert more rows above the TOTAL rows if you run out).", false],
-            ["6. The Member Name column is only for reference. Members are matched by Employee ID, so do not change it.", false],
-            ["7. Amounts must be greater than zero with at most 2 decimal places. Do not enter negative numbers.", false],
-            ["8. Withdrawal and Penalty subtract from the balance. All other types add to it.", false],
-            ["9. A withdrawal or penalty cannot take a balance below zero.", false],
-            ["10. The whole file is checked first. If any row has an error, nothing is imported.", false],
-            ["11. Maximum " + MAX_BULK_ROWS + " transactions per file.", false],
-            ["12. The TOTAL rows at the bottom are calculated automatically from the Transaction Type and Amount columns. They are ignored when you upload.", false],
+            ["5. For a second transaction of the same member, type their Employee ID (or Member Name) in the next empty row under the list.", false],
+            ["6. NEW MEMBERS: type the name (and Employee ID, if they have one) in the next empty row under the list, then the Transaction Type and Amount. The member is created automatically with the transaction and balance. Their address and contact are saved as N/A, and the user who uploads the file is saved as the one who registered them.", false],
+            ["7. Existing members are matched by Employee ID first, then by exact Member Name. For a new member with a blank Employee ID, the name must not already exist.", false],
+            ["8. If an Employee ID is new but the name already exists under another Employee ID, the row is rejected so no duplicate member is created.", false],
+            ["9. Amounts must be greater than zero with at most 2 decimal places. Do not enter negative numbers.", false],
+            ["10. Withdrawal and Penalty subtract from the balance. All other types add to it.", false],
+            ["11. A withdrawal or penalty cannot take a balance below zero (a new member starts at 0).", false],
+            ["12. The whole file is checked first. If any row has an error, nothing is imported. If saving fails midway, everything is undone.", false],
+            ["13. Maximum " + MAX_BULK_ROWS + " transactions per file.", false],
+            ["14. The totals at the top right (Total Credits, Total Debits, Net Total) update by themselves for every row you add, no matter where it is. They are ignored on upload.", false],
             ["", false],
             ["TRANSACTION TYPES", true],
             ["DEPOSIT (+), INTEREST_PAYOUT (+), ADJUSTMENT (+), TRANSFER (+), WITHDRAWAL (-), PENALTY (-)", false]
@@ -641,7 +603,9 @@ router.get("/template", async function (req, res) {
 
 // ==========================
 // BULK UPLOAD
-// 1. read the file  2. validate every row  3. record them in order
+// 1. read the file  2. validate every row (balances tracked per member)
+// 3. create new members  4. write ledger rows  5. update + verify balances
+// Any failure in 3-5 undoes everything.
 // ==========================
 
 router.post("/bulk-upload", receiveFile, async function (req, res) {
@@ -712,17 +676,17 @@ router.post("/bulk-upload", receiveFile, async function (req, res) {
             const row = sheet.getRow(r);
 
             const rawEmployee = cellValue(row.getCell(cols.employee));
+            const rawName = cols.name ? cellValue(row.getCell(cols.name)) : "";
             const rawType = cellValue(row.getCell(cols.type));
             const rawAmount = cellValue(row.getCell(cols.amount));
             const rawDescription = cols.description
                 ? cellValue(row.getCell(cols.description))
                 : "";
 
-            // The calculated TOTAL rows at the bottom of the template are skipped
+            // Totals rows from an older template are skipped
             if (
-                cols.name &&
-                /^total\b|^net total/i.test(
-                    String(cellValue(row.getCell(cols.name)) ?? "").trim()
+                TOTAL_LABELS.includes(
+                    String(rawName ?? "").trim().toUpperCase()
                 )
             ) {
                 continue;
@@ -734,6 +698,7 @@ router.post("/bulk-upload", receiveFile, async function (req, res) {
             entries.push({
                 row: r,
                 employeeId: String(rawEmployee ?? "").trim(),
+                memberName: String(rawName ?? "").trim().replace(/\s+/g, " "),
                 rawType,
                 rawAmount,
                 description: String(rawDescription ?? "").trim()
@@ -774,36 +739,101 @@ router.post("/bulk-upload", receiveFile, async function (req, res) {
         );
 
         const byEmployee = new Map();
-        const running = new Map();
+        const byName = new Map();
+        const running = new Map(); // member key -> balance as of this row
+        const newMembers = new Map(); // key -> member that will be created
 
-        members.forEach(function (member) {
-            const key = String(member.employeeId ?? "").trim();
+        members.forEach(function (m) {
+            const member = {
+                key: "M" + m.memberId,
+                isNew: false,
+                memberId: m.memberId,
+                employeeId: String(m.employeeId ?? "").trim(),
+                name: m.memberName || ""
+            };
 
-            if (!byEmployee.has(key)) byEmployee.set(key, []);
-            byEmployee.get(key).push(member);
+            if (member.employeeId) {
+                if (!byEmployee.has(member.employeeId)) {
+                    byEmployee.set(member.employeeId, []);
+                }
+                byEmployee.get(member.employeeId).push(member);
+            }
 
-            running.set(member.memberId, Number(member.balance || 0));
+            const nameKey = normName(member.name);
+
+            if (nameKey) {
+                if (!byName.has(nameKey)) byName.set(nameKey, []);
+                byName.get(nameKey).push(member);
+            }
+
+            running.set(member.key, Number(m.balance || 0));
         });
+
+        function registerNew(key, employeeId, name) {
+            if (!newMembers.has(key)) {
+                newMembers.set(key, {
+                    key,
+                    isNew: true,
+                    memberId: null,
+                    employeeId,
+                    name
+                });
+                running.set(key, 0);
+            }
+
+            return newMembers.get(key);
+        }
 
         const errors = [];
         const valid = [];
 
         entries.forEach(function (entry) {
             const problems = [];
+            const nameKey = normName(entry.memberName);
 
             let member = null;
 
-            if (!entry.employeeId) {
-                problems.push("Employee ID is required.");
-            } else {
+            if (entry.employeeId) {
                 const matches = byEmployee.get(entry.employeeId) || [];
 
-                if (!matches.length) {
-                    problems.push("Employee ID not found.");
-                } else if (matches.length > 1) {
+                if (matches.length > 1) {
                     problems.push("Employee ID matches more than one member.");
-                } else {
+                } else if (matches.length === 1) {
                     member = matches[0];
+                } else if (!entry.memberName) {
+                    problems.push(
+                        "Employee ID not found. Enter a Member Name to add a new member."
+                    );
+                } else {
+                    const sameName = byName.get(nameKey) || [];
+
+                    if (sameName.length) {
+                        problems.push(
+                            "Member Name already exists under Employee ID " +
+                                (sameName[0].employeeId || "(none)") +
+                                ". Use that Employee ID."
+                        );
+                    } else {
+                        member = registerNew(
+                            "E:" + entry.employeeId,
+                            entry.employeeId,
+                            entry.memberName
+                        );
+                    }
+                }
+            } else if (!entry.memberName) {
+                problems.push("Employee ID or Member Name is required.");
+            } else {
+                const matches = byName.get(nameKey) || [];
+
+                if (matches.length > 1) {
+                    problems.push(
+                        "Member Name matches more than one member. Use the Employee ID."
+                    );
+                } else if (matches.length === 1) {
+                    member = matches[0];
+                } else {
+                    member = registerNew("N:" + nameKey, "", entry.memberName);
                 }
             }
 
@@ -832,9 +862,11 @@ router.post("/bulk-upload", receiveFile, async function (req, res) {
             }
 
             // Balance check, in file order, per member
+            let balanceAfter = null;
+
             if (!problems.length) {
                 const next = round2(
-                    running.get(member.memberId) + getSignedAmount(type, amount)
+                    running.get(member.key) + getSignedAmount(type, amount)
                 );
 
                 if (next < 0) {
@@ -844,7 +876,8 @@ router.post("/bulk-upload", receiveFile, async function (req, res) {
                             "."
                     );
                 } else {
-                    running.set(member.memberId, next);
+                    running.set(member.key, next);
+                    balanceAfter = next;
                 }
             }
 
@@ -852,6 +885,7 @@ router.post("/bulk-upload", receiveFile, async function (req, res) {
                 errors.push({
                     row: entry.row,
                     employeeId: entry.employeeId,
+                    memberName: entry.memberName,
                     message: problems.join(" ")
                 });
                 return;
@@ -859,9 +893,10 @@ router.post("/bulk-upload", receiveFile, async function (req, res) {
 
             valid.push({
                 row: entry.row,
-                memberId: member.memberId,
+                member,
                 type,
                 amount,
+                balanceAfter,
                 description: entry.description || "Bulk upload"
             });
         });
@@ -877,58 +912,275 @@ router.post("/bulk-upload", receiveFile, async function (req, res) {
             });
         }
 
-        /* ---------- RECORD THE TRANSACTIONS ---------- */
+        /* ---------- RECORD EVERYTHING (all-or-nothing) ---------- */
 
-        const baseTime = Date.now();
+        const createdMemberIds = [];
+        const createdAccountIds = [];
+        const ledgerIds = [];
+        const appliedNet = new Map(); // memberId -> net change already added
 
-        let imported = 0;
-        let credits = 0;
-        let debits = 0;
+        let currentRow = null;
 
-        for (let i = 0; i < valid.length; i++) {
-            const item = valid[i];
-
-            try {
-                await applyTransaction({
-                    memberId: item.memberId,
-                    type: item.type,
-                    amount: item.amount,
-                    description: item.description,
-                    createdBy,
-                    // 1 ms apart so same-member rows keep their file order
-                    createdAt: new Date(baseTime + i)
-                });
-            } catch (applyErr) {
-                console.error("Bulk upload row " + item.row + ":", applyErr);
-
-                return res.status(500).json({
-                    success: false,
-                    message:
-                        "The import stopped at row " +
-                        item.row +
-                        ". " +
-                        imported +
-                        " of " +
-                        valid.length +
-                        " transaction(s) were already saved. Check the ledger before uploading again so nothing is recorded twice."
-                });
+        async function undo() {
+            for (const [memberId, net] of appliedNet) {
+                try {
+                    await Query(
+                        `UPDATE member_savings
+                         SET ms_current_balance = ms_current_balance - ?,
+                             ms_update_at = ?
+                         WHERE ms_member_id = ?`,
+                        [net, new Date(), memberId]
+                    );
+                } catch (e) {
+                    console.error("Bulk undo balance:", e);
+                }
             }
 
-            imported++;
+            if (ledgerIds.length) {
+                try {
+                    await Query(
+                        `DELETE FROM savings_ledger
+                         WHERE sl_id IN (${placeholders(ledgerIds)})`,
+                        ledgerIds
+                    );
+                } catch (e) {
+                    console.error("Bulk undo ledger:", e);
+                }
+            }
 
-            if (getSignedAmount(item.type, item.amount) > 0) credits += item.amount;
-            else debits += item.amount;
+            const accountMembers = createdAccountIds.concat(createdMemberIds);
+
+            if (accountMembers.length) {
+                try {
+                    await Query(
+                        `DELETE FROM member_savings
+                         WHERE ms_member_id IN (${placeholders(accountMembers)})`,
+                        accountMembers
+                    );
+                } catch (e) {
+                    console.error("Bulk undo accounts:", e);
+                }
+            }
+
+            if (createdMemberIds.length) {
+                try {
+                    await Query(
+                        `DELETE FROM master_members
+                         WHERE mm_id IN (${placeholders(createdMemberIds)})`,
+                        createdMemberIds
+                    );
+                } catch (e) {
+                    console.error("Bulk undo members:", e);
+                }
+            }
         }
 
-        res.status(201).json({
-            success: true,
-            message: "Bulk upload completed.",
-            data: {
-                imported,
-                credits: round2(credits),
-                debits: round2(debits)
+        try {
+            // 1. Create new members (and their savings account)
+            const idByKey = new Map();
+
+            for (const nm of newMembers.values()) {
+                const inserted = await Query(
+                    `INSERT INTO master_members (
+                        mm_employee_id,
+                        mm_fullname,
+                        mm_address,
+                        mm_contact_no,
+                        mm_register_by
+                     )
+                     VALUES (?, ?, ?, ?, ?)`,
+                    [
+                        nm.employeeId || null,
+                        nm.name,
+                        DEFAULT_ADDRESS,
+                        DEFAULT_CONTACT,
+                        createdBy // the user who uploaded the file
+                    ]
+                );
+
+                const newId = Number(inserted && inserted.insertId);
+
+                if (!Number.isInteger(newId) || newId <= 0) {
+                    throw new Error("Unable to create member " + nm.name + ".");
+                }
+
+                createdMemberIds.push(newId);
+                idByKey.set(nm.key, newId);
+
+                await Query(
+                    `INSERT INTO member_savings (
+                        ms_id, ms_member_id, ms_current_balance, ms_update_at
+                     ) VALUES (?, ?, 0, ?)`,
+                    [crypto.randomUUID(), newId, new Date()]
+                );
             }
-        });
+
+            const memberIdOf = (item) =>
+                item.member.isNew
+                    ? idByKey.get(item.member.key)
+                    : item.member.memberId;
+
+            // 2. Make sure every existing member has a savings account
+            const existingIds = new Set();
+
+            valid.forEach(function (item) {
+                if (!item.member.isNew) existingIds.add(item.member.memberId);
+            });
+
+            for (const memberId of existingIds) {
+                if ((await getBalance(memberId)) === null) {
+                    await Query(
+                        `INSERT INTO member_savings (
+                            ms_id, ms_member_id, ms_current_balance, ms_update_at
+                         ) VALUES (?, ?, 0, ?)`,
+                        [crypto.randomUUID(), memberId, new Date()]
+                    );
+
+                    createdAccountIds.push(memberId);
+                }
+            }
+
+            // 3. Ledger rows (reference numbers handed out in order)
+            const baseTime = Date.now();
+            const prefix = referencePrefix(new Date());
+            let seq = await lastSequence(prefix);
+
+            const net = new Map();
+            let credits = 0;
+            let debits = 0;
+
+            for (let i = 0; i < valid.length; i++) {
+                const item = valid[i];
+                const memberId = memberIdOf(item);
+                const signed = getSignedAmount(item.type, item.amount);
+
+                currentRow = item.row;
+
+                let saved = false;
+
+                for (let attempt = 0; attempt < 5 && !saved; attempt++) {
+                    seq += 1;
+
+                    const ledgerId = crypto.randomUUID();
+
+                    try {
+                        await Query(
+                            `INSERT INTO savings_ledger (
+                                sl_id,
+                                sl_savings_id,
+                                sl_transaction_type,
+                                sl_amount,
+                                sl_balance_after,
+                                sl_reference_no,
+                                sl_description,
+                                sl_create_by,
+                                sl_create_date
+                            )
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            [
+                                ledgerId,
+                                memberId,
+                                item.type,
+                                item.amount,
+                                item.balanceAfter,
+                                prefix + String(seq).padStart(4, "0"),
+                                item.description,
+                                createdBy,
+                                new Date(baseTime + i)
+                            ]
+                        );
+
+                        ledgerIds.push(ledgerId);
+                        saved = true;
+                    } catch (err) {
+                        if (err.code !== "ER_DUP_ENTRY") throw err;
+
+                        // Someone else took this number: re-read and try again
+                        seq = await lastSequence(prefix);
+                    }
+                }
+
+                if (!saved) {
+                    throw new Error("Unable to generate a unique reference number.");
+                }
+
+                net.set(memberId, round2((net.get(memberId) || 0) + signed));
+
+                if (signed > 0) credits += item.amount;
+                else debits += item.amount;
+            }
+
+            currentRow = null;
+
+            // 4. Update each member's balance once
+            for (const [memberId, change] of net) {
+                const update = await Query(
+                    `UPDATE member_savings
+                     SET ms_current_balance = ms_current_balance + ?,
+                         ms_update_at = ?
+                     WHERE ms_member_id = ?
+                       AND ms_current_balance + ? >= 0`,
+                    [change, new Date(), memberId, change]
+                );
+
+                if (!update.affectedRows) {
+                    throw new Error(
+                        "A balance changed while importing (member #" +
+                            memberId +
+                            "). Please try again."
+                    );
+                }
+
+                appliedNet.set(memberId, change);
+            }
+
+            // 5. Verify: every balance must equal what the file produced
+            const expected = new Map();
+
+            valid.forEach(function (item) {
+                expected.set(memberIdOf(item), running.get(item.member.key));
+            });
+
+            for (const [memberId, wanted] of expected) {
+                const actual = await getBalance(memberId);
+
+                if (actual === null || Math.abs(actual - wanted) > 0.005) {
+                    throw new Error(
+                        "Balance check failed for member #" +
+                            memberId +
+                            " (expected ₱" +
+                            wanted.toFixed(2) +
+                            ", found ₱" +
+                            (actual === null ? "none" : actual.toFixed(2)) +
+                            ")."
+                    );
+                }
+            }
+
+            res.status(201).json({
+                success: true,
+                message: "Bulk upload completed.",
+                data: {
+                    imported: valid.length,
+                    credits: round2(credits),
+                    debits: round2(debits),
+                    newMembers: createdMemberIds.length
+                }
+            });
+        } catch (applyErr) {
+            console.error("Bulk upload failed, rolling back:", applyErr);
+
+            await undo();
+
+            res.status(500).json({
+                success: false,
+                message:
+                    "The import failed" +
+                    (currentRow ? " at row " + currentRow : "") +
+                    " and was fully undone. Nothing was saved. Reason: " +
+                    (applyErr.sqlMessage || applyErr.message || "unknown error")
+            });
+        }
     } catch (err) {
         console.error("Bulk upload:", err);
 

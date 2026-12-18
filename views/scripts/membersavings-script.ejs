@@ -684,8 +684,14 @@
 
       const items = errors
         .map(function (item) {
-          const who = item.employeeId
-            ? ` <span class="text-muted">(Employee ID ${esc(item.employeeId)})</span>`
+          const label = item.employeeId
+            ? `Employee ID ${esc(item.employeeId)}`
+            : item.memberName
+              ? esc(item.memberName)
+              : "";
+
+          const who = label
+            ? ` <span class="text-muted">(${label})</span>`
             : "";
 
           return `<li style="margin-bottom:6px;"><strong>Row ${esc(item.row)}</strong>${who}: ${esc(item.message)}</li>`;
@@ -743,8 +749,10 @@
               border-left:4px solid #a71920;
             ">
               Every row is checked first. If any row has an error,
-              <strong>nothing is imported</strong>. Valid files are recorded
-              right away and cannot be undone from this page.
+              <strong>nothing is imported</strong>. Names that are not in the
+              system yet are <strong>added as new members</strong> with their
+              transactions. Valid files are recorded right away and cannot be
+              undone from this page.
             </div>
           </div>
         `,
@@ -797,6 +805,7 @@
         await loadSavings();
 
         const result = body.data || {};
+        const newMembers = Number(result.newMembers || 0);
 
         Swal.fire({
           icon: "success",
@@ -804,6 +813,7 @@
           html: `
             <div style="font-size:14px; line-height:1.8;">
               <strong>${esc(result.imported)}</strong> transaction(s) imported.<br>
+              ${newMembers ? `<strong>${esc(newMembers)}</strong> new member(s) added.<br>` : ""}
               Total credits: <strong style="color:#16834A;">₱${formatAmount(result.credits)}</strong><br>
               Total debits: <strong style="color:#c9363e;">₱${formatAmount(result.debits)}</strong>
             </div>
